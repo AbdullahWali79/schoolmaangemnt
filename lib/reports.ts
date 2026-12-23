@@ -48,11 +48,10 @@ export const studentFees = (filter: FeeFilter, classId: number, section = "") =>
    WHERE ${WHERE[filter]} AND ($1 = 0 OR f.class_id = $1) AND ($2 = '' OR f.section = $2)
    ORDER BY c.sort_order, f.section, f.name`, [classId, section]);
 
-/** The classes a teacher looks after, with their students and fees. */
+/** The classes a teacher looks after. Fees are left out on purpose: only the admin handles them. */
 export const teacherClasses = (teacherId: number) => rows(
   `SELECT tc.id, tc.class_id, tc.section, tc.subject, tc.incharge, c.name AS class_name,
-     count(f.id) FILTER (WHERE f.status = 'active') AS students,
-     count(f.id) FILTER (WHERE f.due > 0) AS pending, COALESCE(sum(f.due), 0)::int AS due
+     count(s.id) AS students
    FROM teacher_classes tc JOIN classes c ON c.id = tc.class_id
-   LEFT JOIN (${STUDENT_FEES}) f ON f.class_id = tc.class_id AND (tc.section IS NULL OR f.section = tc.section)
+   LEFT JOIN students s ON s.class_id = tc.class_id AND s.status = 'active' AND (tc.section IS NULL OR s.section = tc.section)
    WHERE tc.teacher_id = $1 GROUP BY tc.id, c.id ORDER BY c.sort_order, tc.section NULLS FIRST, tc.subject`, [teacherId]);

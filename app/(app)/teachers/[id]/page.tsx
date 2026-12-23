@@ -28,15 +28,15 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
   if (!t) notFound();
   const left = t.status === "left";
   const facts = [["CNIC", t.cnic], ["Father or husband", t.father_name], ["Qualification", t.qualification], ["Joined", showDate(t.joining_date)], ["Left on", showDate(t.left_on)], ["Address", t.address]];
-  const students = (c: any, fee: string) => `/reports/students?class=${c.class_id}&fee=${fee}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
+  const students = (c: any) => `/reports/students?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
   return (
     <>
       <div className="head"><div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} <a href={`tel:${t.phone}`}>{t.phone}</a></p></div>
         <div className="actions"><Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link><Link className="button secondary" href="/teachers/attendance">Attendance</Link></div></div>
       <dl className="figures"><div><dt>Monthly salary</dt><dd>{rs(t.monthly_salary)}</dd></div><div><dt>{t.balance < 0 ? "Advance taken" : "Salary due"}</dt><dd>{rs(Math.abs(t.balance))}</dd></div><div><dt>Classes</dt><dd>{new Set(mine.map((c) => c.class_id)).size}</dd></div></dl>
       <section className="panel scroll"><h2>Classes</h2>{mine.length === 0 ? <p className="muted">No class assigned yet.</p> :
-        <table className="cards"><thead><tr><th>Class</th><th>Subject</th><th>Role</th><th className="num">Students</th><th className="num">Fees pending</th><th className="num">Pending amount</th><th>Change</th></tr></thead><tbody>
-          {mine.map((c) => <tr key={c.id}><td data-label="Class">{c.class_name} {c.section}</td><td data-label="Subject">{c.subject ?? "All"}</td><td data-label="Role">{c.incharge ? "Incharge" : "Teacher"}</td><td data-label="Students" className="num"><Link href={students(c, "all")}>{c.students}</Link></td><td data-label="Fees pending" className="num"><Link href={students(c, "pending")}>{c.pending}</Link></td><td data-label="Pending amount" className="num">{rs(c.due)}</td>
+        <table className="cards"><thead><tr><th>Class</th><th>Subject</th><th>Role</th><th className="num">Students</th><th>Change</th></tr></thead><tbody>
+          {mine.map((c) => <tr key={c.id}><td data-label="Class">{c.class_name} {c.section}</td><td data-label="Subject">{c.subject ?? "All"}</td><td data-label="Role">{c.incharge ? "Incharge" : "Teacher"}</td><td data-label="Students" className="num"><Link href={students(c)}>{c.students}</Link></td>
             <td data-label="Change" className="act"><ActionForm className="inline" quiet submit="Remove" confirm={`Remove ${c.class_name} ${c.section ?? ""} from ${t.name}?`} action={unassignClass.bind(null, c.id)} /></td></tr>)}
         </tbody></table>}
         {!left && <details><summary>Assign a class</summary><ActionForm key={mine.length} action={assignClass.bind(null, t.id)} submit="Assign class"><div className="grid">
