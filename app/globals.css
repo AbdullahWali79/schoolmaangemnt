@@ -68,6 +68,7 @@ dl.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 
 .signs { display: flex; justify-content: space-between; gap: 2rem; margin-top: 3.5rem; } .signs span { border-top: 1px solid var(--ink); flex: 1; text-align: center; padding-top: .3rem; }
 .total td { font-weight: 700; border-top: 2px solid var(--ink); }
 summary { cursor: pointer; color: var(--board); text-decoration: underline; } td details[open] { min-width: 260px; } td .grid { margin-top: .75rem; }
+.month-form { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin-bottom: 1rem; } .month-form .form-end { margin: 0; } td .inline { display: inline-block; margin-right: 1rem; }
 .stamp { color: var(--red); font-weight: 700; }
 @media print {
   @page { size: A4; margin: 10mm; }

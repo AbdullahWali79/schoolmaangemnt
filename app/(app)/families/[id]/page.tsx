@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addOtherCharge, receivePayment, savePlan, setWaived } from "@/app/actions";
+import { addOtherCharge, deleteCharge, receivePayment, regenerateMonth, savePlan, setWaived } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { InstallmentFields } from "@/components/installment-fields";
@@ -51,10 +51,14 @@ export default async function Family({ params }: { params: Promise<{ id: string 
             <td data-label="" className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child">
               <div className="grid"><InstallmentFields label="Total (Rs)" amount={p.total} months={p.installments} date={p.start_date} /></div></ActionForm></details></td></tr>)}
         </tbody></table><p className="muted">Each installment is added together with that month&apos;s fee. A change here is for this child only.</p></section>}
-      <section className="panel scroll"><h2>Fees and charges</h2>{lines.length === 0 ? <p className="muted">Nothing charged yet.</p> :
-        <table className="cards"><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th><span className="muted">Waive</span></th></tr></thead><tbody>
+      <section className="panel scroll"><h2>Fees and charges</h2>
+        <ActionForm className="month-form" action={regenerateMonth.bind(null, f.id)} submit="Generate monthly fee" confirm="Make this month's fee again for all children of this family? If it is already there, the old one is deleted and replaced using the current class fee and concession.">
+          <Field label="Month"><input type="month" name="month" required defaultValue={today().slice(0, 7)} /></Field></ActionForm>
+        {lines.length === 0 ? <p className="muted">Nothing charged yet.</p> :
+        <table className="cards"><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th>Change</th></tr></thead><tbody>
           {[...lines].reverse().map((l) => <tr key={l.id} className={l.waived ? "off" : ""}><td data-label="Due date">{showDate(l.due_date)}</td><td data-label="Child">{l.student_name}</td><td data-label="Charge">{l.title}{l.concession > 0 && <span className="muted"> ({rs(l.concession)} concession)</span>}</td><td data-label="Amount" className="num">{rs(l.amount)}</td><td data-label="Unpaid" className="num">{l.remaining ? rs(l.remaining) : l.waived ? "Waived" : "Paid"}</td>
-            <td data-label="Waive" className="act"><ActionForm className="inline" quiet action={setWaived.bind(null, l.id)} submit={l.waived ? "Restore" : "Waive"} confirm={l.waived ? undefined : `Waive ${l.title} for ${l.student_name}?`}><input type="hidden" name="waive" value={l.waived ? "no" : "yes"} /></ActionForm></td></tr>)}
+            <td data-label="Change" className="act"><ActionForm className="inline" quiet action={setWaived.bind(null, l.id)} submit={l.waived ? "Restore" : "Waive"} confirm={l.waived ? undefined : `Waive ${l.title} for ${l.student_name}?`}><input type="hidden" name="waive" value={l.waived ? "no" : "yes"} /></ActionForm>
+              {l.kind !== "yearly" && <ActionForm className="inline" quiet action={deleteCharge.bind(null, l.id)} submit="Delete" confirm={`Delete ${l.title} (${rs(l.amount)}) for ${l.student_name}? This cannot be undone. Money already paid stays with the family.`} />}</td></tr>)}
         </tbody></table>}</section>
       <section className="panel scroll"><h2>Receipts</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
         <table className="cards"><thead><tr><th>Receipt</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>

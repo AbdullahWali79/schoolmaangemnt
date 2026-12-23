@@ -247,6 +247,40 @@ export async function setWaived(chargeId: number, form: FormData): Promise<Resul
   return {};
 }
 
+/** Yearly installments are changed through their plan, otherwise the next month's billing would add them back. */
+export async function deleteCharge(chargeId: number): Promise<Result> {
+  await requireAdmin();
+  await rows("DELETE FROM charges WHERE id = $1 AND kind <> 'yearly'", [s.id.parse(chargeId)]);
+  refresh();
+  return {};
+}
+
+/** Thrown inside the transaction so the old fees come back. */
+class NothingToBill extends Error {}
+
+/** Replaces one family's fee for a month, using today's class fees and concessions. */
+export async function regenerateMonth(familyId: number, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const parsed = s.month.safeParse(form.get("month"));
+  if (!parsed.success) return { error: s.firstError(parsed.error) };
+  const month = parsed.data;
+  try {
+    const added = await transaction(async (db) => {
+      const ids = (await db.query("SELECT id FROM students WHERE family_id = $1 AND status = 'active' FOR UPDATE", [s.id.parse(familyId)])).rows.map((r) => r.id);
+      await db.query("DELETE FROM charges WHERE student_id = ANY($1) AND kind = 'monthly' AND ref = $2", [ids, month]);
+      const count = await billMonth(db, month, ids);
+      if (count === 0) throw new NothingToBill();
+      await billInstallments(db, month, ids);
+      return count;
+    });
+    refresh();
+    return { ok: `${monthName(month)}: new fee made for ${added} children.` };
+  } catch (error) {
+    if (error instanceof NothingToBill) return { error: "No fee could be made. Check the class fee in Settings and the children's admission dates." };
+    throw error;
+  }
+}
+
 const otherChargeSchema = z.object({
   student_id: z.coerce.number("Choose a child").int().positive("Choose a child"),
   title: z.string().trim().min(1, "Write what the charge is for").max(100, "Title is too long"),
