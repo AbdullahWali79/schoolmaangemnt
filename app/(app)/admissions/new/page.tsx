@@ -1,11 +1,12 @@
 import { AdmissionForm } from "@/components/admission-form";
-import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 import { familyLedger, toId } from "@/lib/family";
 import { today } from "@/lib/format";
 
 export default async function NewAdmission({ searchParams }: { searchParams: Promise<{ family?: string | string[] }> }) {
-  await requireAdmin();
+  const user = await requireAccess("students");
   const id = toId(String((await searchParams).family ?? ""));
   const [classes, linked] = await Promise.all([
     getClasses(),
@@ -15,7 +16,7 @@ export default async function NewAdmission({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="head"><h1>Admission form <span className="urdu" lang="ur" dir="rtl">داخلہ فارم</span></h1></div>
-      <AdmissionForm classes={classes} date={today()} linked={f && {
+      <AdmissionForm fees={can(user, "fees")} classes={classes} date={today()} linked={f && {
         id: f.id, father_name: f.father_name, father_cnic: f.father_cnic, father_phone: f.father_phone, address: f.address,
         children: linked.children.filter((c) => c.status === "active").map((c) => `${c.name} (${c.class_name})`),
       }} />

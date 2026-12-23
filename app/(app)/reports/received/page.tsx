@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/action-form";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { count, monthName, receiptNo, rs, showDate, today } from "@/lib/format";
 import { month as monthSchema } from "@/lib/schemas";
 
 export default async function Received({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const asked = monthSchema.safeParse((await searchParams).month);
   const month = asked.success ? asked.data : today().slice(0, 7);
   const payments = await rows(

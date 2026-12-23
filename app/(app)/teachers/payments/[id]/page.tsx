@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { cancelSalaryPayment } from "@/app/staff-actions";
 import { ActionForm, PrintButton } from "@/components/action-form";
 import { Field } from "@/components/fields";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { one } from "@/lib/db";
 import { toId } from "@/lib/family";
 import { CITY, rs, SCHOOL, showDate, slipNo } from "@/lib/format";
 
 export default async function Slip({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireAccess("salaries");
   const p = await one(`SELECT p.*, t.name, t.cnic, t.designation, u.name AS payer, b.earned - b.paid AS balance FROM salary_payments p
     JOIN teachers t ON t.id = p.teacher_id JOIN users u ON u.id = p.paid_by JOIN teacher_balances b ON b.teacher_id = t.id WHERE p.id = $1`, [toId((await params).id)]);
   if (!p) notFound();

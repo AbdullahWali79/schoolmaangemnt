@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { cancelPayment } from "@/app/actions";
 import { ActionForm, PrintButton } from "@/components/action-form";
 import { Field } from "@/components/fields";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { one, rows } from "@/lib/db";
 import { toId } from "@/lib/family";
 import { CITY, familyNo, receiptNo, rs, SCHOOL, showDate } from "@/lib/format";
 
 export default async function Receipt({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const p = await one(`SELECT p.*, f.father_name, f.father_phone, u.name AS receiver, b.billed - b.paid AS balance
     FROM payments p JOIN families f ON f.id = p.family_id JOIN users u ON u.id = p.received_by JOIN family_balances b ON b.family_id = f.id WHERE p.id = $1`, [toId((await params).id)]);
   if (!p) notFound();

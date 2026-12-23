@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { endSession, requireAdmin, startSession } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { endSession, requireAccess, requireUser, startSession } from "@/lib/auth";
 import { billInstallments, billMonth, billNewStudents, billYear, rebillPlans } from "@/lib/billing";
 import { brokenLink, brokenUnique, one, rows, transaction, type Db } from "@/lib/db";
 import { monthName, today } from "@/lib/format";
@@ -30,12 +31,13 @@ export async function login(form: FormData): Promise<Result> {
      FROM login_failures WHERE email = $1 AND at > now() - interval '15 minutes'`, [email, ip]);
   if (tries && (tries.mine >= 5 || tries.everyone >= 30)) return { error: "Too many wrong attempts. Try again after 15 minutes." };
 
-  const user = await one<{ id: number; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1", [email]);
+  const user = await one<{ id: number; password_hash: string; active: boolean }>("SELECT id, password_hash, active FROM users WHERE email = $1", [email]);
   const matches = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
   if (!user || !matches) {
     await rows("INSERT INTO login_failures (email, ip) VALUES ($1, $2)", [email, ip]);
     return { error: "Email or password is wrong." };
   }
+  if (!user.active) return { error: "This login is blocked. Ask the superadmin." };
   await rows("DELETE FROM login_failures WHERE email = $1 AND ip = $2", [email, ip]);
   await startSession(user.id);
   return { go: "/" };
@@ -47,7 +49,7 @@ export async function logout(): Promise<Result> {
 }
 
 export async function changePassword(form: FormData): Promise<Result> {
-  const user = await requireAdmin();
+  const user = await requireUser();
   const next = String(form.get("next") ?? "");
   if (next.length < 8 || next.length > 200) return { error: "New password must have at least 8 characters." };
   if (next !== form.get("confirm")) return { error: "The two new passwords do not match." };
@@ -68,7 +70,7 @@ export async function changePassword(form: FormData): Promise<Result> {
 export type FamilyMatch = { id: number; father_name: string; father_cnic: string; father_phone: string; address: string; children: string[] };
 
 export async function findFamilies(search: string): Promise<FamilyMatch[]> {
-  await requireAdmin();
+  await requireAccess("students");
   const term = String(search).trim().slice(0, 80);
   if (term.length < 3) return [];
   const digits = term.replace(/\D/g, "");
@@ -105,7 +107,7 @@ const admissionSchema = z.object({
 });
 
 export async function admit(input: unknown): Promise<Result> {
-  await requireAdmin();
+  const user = await requireAccess("students");
   const parsed = admissionSchema.safeParse(input);
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const { familyId, admission_date, bill } = parsed.data;
@@ -121,6 +123,7 @@ export async function admit(input: unknown): Promise<Result> {
     const c = s.studentSchema.safeParse(raw);
     if (!c.success) return { error: `Child ${i + 1}: ${s.firstError(c.error)}` };
     if (c.data.dob >= admission_date) return { error: `Child ${i + 1}: Date of birth must be before the admission date` };
+    if (!can(user, "fees")) c.data.monthly_concession = 0; // a concession lowers the fee, so it needs fees access
     children.push(c.data);
   }
 
@@ -160,7 +163,7 @@ async function update(table: "families" | "students", keys: readonly string[], d
 }
 
 export async function saveFamily(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("students");
   const parsed = s.familySchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
@@ -174,11 +177,11 @@ export async function saveFamily(id: number, form: FormData): Promise<Result> {
 }
 
 export async function saveStudent(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
-  const parsed = s.studentSchema.safeParse(fields(form));
+  const user = await requireAccess("students");
+  const parsed = s.studentSchema.safeParse({ monthly_concession: 0, ...fields(form) });
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
-    await update("students", s.studentFields, parsed.data, s.id.parse(id));
+    await update("students", s.studentFields.filter((k) => k !== "monthly_concession" || can(user, "fees")), parsed.data, s.id.parse(id));
   } catch (error) {
     const message = uniqueMessage(error);
     if (message) return { error: message };
@@ -189,7 +192,7 @@ export async function saveStudent(id: number, form: FormData): Promise<Result> {
 }
 
 export async function setStudentStatus(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("students");
   const left = form.get("status") === "left";
   await rows("UPDATE students SET status = $2, left_on = $3 WHERE id = $1", [s.id.parse(id), left ? "left" : "active", left ? today() : null]);
   refresh();
@@ -199,7 +202,7 @@ export async function setStudentStatus(id: number, form: FormData): Promise<Resu
 /* ---------- fees ---------- */
 
 export async function addMonthlyFees(form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = s.month.safeParse(form.get("month"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const [added, parts] = await transaction(async (db) => [await billMonth(db, parsed.data), await billInstallments(db, parsed.data)]);
@@ -216,7 +219,7 @@ const paymentSchema = z.object({
 });
 
 export async function receivePayment(familyId: number, form: FormData): Promise<Result> {
-  const user = await requireAdmin();
+  const user = await requireAccess("fees");
   const parsed = paymentSchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const p = parsed.data;
@@ -233,7 +236,7 @@ export async function receivePayment(familyId: number, form: FormData): Promise<
 }
 
 export async function cancelPayment(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
   if (!reason) return { error: "Write why this receipt is being cancelled." };
   await rows("UPDATE payments SET cancelled_at = now(), cancel_reason = $2 WHERE id = $1 AND cancelled_at IS NULL", [s.id.parse(id), reason]);
@@ -242,7 +245,7 @@ export async function cancelPayment(id: number, form: FormData): Promise<Result>
 }
 
 export async function setWaived(chargeId: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   await rows("UPDATE charges SET waived_at = CASE WHEN $2 THEN now() END WHERE id = $1", [s.id.parse(chargeId), form.get("waive") === "yes"]);
   refresh();
   return {};
@@ -250,7 +253,7 @@ export async function setWaived(chargeId: number, form: FormData): Promise<Resul
 
 /** Yearly installments are changed through their plan, otherwise the next month's billing would add them back. */
 export async function deleteCharge(chargeId: number): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   await rows("DELETE FROM charges WHERE id = $1 AND kind <> 'yearly'", [s.id.parse(chargeId)]);
   refresh();
   return {};
@@ -261,7 +264,7 @@ class NothingToBill extends Error {}
 
 /** Replaces one family's fee for a month, using today's class fees and concessions. */
 export async function regenerateMonth(familyId: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = s.month.safeParse(form.get("month"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const month = parsed.data;
@@ -291,7 +294,7 @@ const otherChargeSchema = z.object({
 
 /** One-off charges, including dues carried over from the old register. */
 export async function addOtherCharge(familyId: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = otherChargeSchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const c = parsed.data;
@@ -319,7 +322,7 @@ const yearlySchema = z.object({
 });
 
 export async function addYearlyCharge(form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = yearlySchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const classes = z.array(s.id).min(1, "Choose at least one class").safeParse(form.getAll("class_id"));
@@ -339,7 +342,7 @@ export async function addYearlyCharge(form: FormData): Promise<Result> {
 }
 
 export async function removeYearlyCharge(id: number): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const gone = await rows(
     `DELETE FROM yearly_charges y WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM yearly_plans WHERE yearly_charge_id = y.id) RETURNING id`, [s.id.parse(id)]);
   if (gone.length === 0) return { error: "Already on student accounts, so it cannot be removed. Change it, or waive it per student instead." };
@@ -348,7 +351,7 @@ export async function removeYearlyCharge(id: number): Promise<Result> {
 }
 
 export async function applyYearlyCharges(form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = s.session.safeParse(form.get("session"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const added = await transaction((db: Db) => billYear(db, parsed.data, today().slice(0, 7)));
@@ -361,7 +364,7 @@ const planSchema = z.object({ amount: s.rupees.refine((n) => n > 0, "Enter an am
 
 /** Changes the yearly charge of a class (or every class with that charge) and of its students, except those changed by hand. */
 export async function saveYearlyCharge(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = planSchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const y = parsed.data;
@@ -383,7 +386,7 @@ export async function saveYearlyCharge(id: number, form: FormData): Promise<Resu
 
 /** Changes the yearly charge of one student only. */
 export async function savePlan(id: number, form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("fees");
   const parsed = planSchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const p = parsed.data, planId = s.id.parse(id);
@@ -398,7 +401,7 @@ export async function savePlan(id: number, form: FormData): Promise<Result> {
 /* ---------- class fees ---------- */
 
 export async function saveClassFees(form: FormData): Promise<Result> {
-  await requireAdmin();
+  await requireAccess("classes");
   const classes = await rows<{ id: number; name: string }>("SELECT id, name FROM classes ORDER BY sort_order");
   const next: [number, number, number][] = [];
   for (const c of classes) {

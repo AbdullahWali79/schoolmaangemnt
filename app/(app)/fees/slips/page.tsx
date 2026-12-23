@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FeeSlips } from "@/components/fee-slips";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { toId } from "@/lib/family";
 import { count, rs, today } from "@/lib/format";
@@ -9,7 +9,7 @@ import { familySlips, SLIP_LIMIT } from "@/lib/reports";
 type Params = { fee?: string | string[]; class?: string | string[]; q?: string | string[]; family?: string | string[] };
 
 export default async function Slips({ searchParams }: { searchParams: Promise<Params> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const params = await searchParams;
   const familyId = toId(String(params.family ?? ""));
   const all = params.fee === "all" || familyId > 0; // one chosen family is shown even when nothing is due

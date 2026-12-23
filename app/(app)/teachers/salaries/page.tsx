@@ -3,13 +3,13 @@ import { addSalaries } from "@/app/staff-actions";
 import { ActionForm, PrintButton } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { PaySalaryForm } from "@/components/pay-form";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { monthName, rs, today } from "@/lib/format";
 import { month as monthSchema } from "@/lib/schemas";
 
 export default async function Salaries({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
-  await requireAdmin();
+  await requireAccess("salaries");
   const asked = monthSchema.safeParse((await searchParams).month);
   const month = asked.success ? asked.data : today().slice(0, 7);
   const list = await rows(

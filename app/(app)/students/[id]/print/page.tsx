@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/action-form";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { admissionNo, CITY, familyNo, SCHOOL, showDate } from "@/lib/format";
 import { getStudent } from "@/lib/student";
 
 export default async function PrintForm({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireAccess("students", "fees");
   const s = await getStudent((await params).id);
   if (!s) notFound();
   const cells: [string, string | null][] = [["Admission no.", admissionNo(s.id)], ["Admission date", showDate(s.admission_date)], ["Family no.", familyNo(s.family_id)], ["Class", `${s.class_name} ${s.section ?? ""}`],

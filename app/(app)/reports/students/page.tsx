@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/action-form";
 import { DuesPhone } from "@/components/dues-phone";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { toId } from "@/lib/family";
 import { count, rs } from "@/lib/format";
 import { FEE_FILTERS, studentFees, type FeeFilter } from "@/lib/reports";
 
 export default async function StudentFees({ searchParams }: { searchParams: Promise<{ fee?: string | string[]; class?: string | string[]; section?: string | string[] }> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const params = await searchParams;
   const fee: FeeFilter = Object.hasOwn(FEE_FILTERS, String(params.fee)) ? (String(params.fee) as FeeFilter) : "all";
   const classId = toId(String(params.class ?? ""));

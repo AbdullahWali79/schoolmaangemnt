@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { DuesPhone } from "@/components/dues-phone";
-import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { phoneOrCnic } from "@/lib/family";
 import { familyNo, rs } from "@/lib/format";
 
 export default async function Families({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
-  await requireAdmin();
+  const user = await requireAccess("students", "fees");
+  const fees = can(user, "fees");
   const q = String((await searchParams).q ?? "").trim().slice(0, 80);
   const number = q.match(/^(?:f-?)?0*(\d{1,9})$/i)?.[1];
   const families = await rows(
@@ -18,11 +20,11 @@ export default async function Families({ searchParams }: { searchParams: Promise
      ORDER BY f.father_name LIMIT 500`, [q, number ? Number(number) : 0, phoneOrCnic(q)]);
   return (
     <>
-      <div className="head"><h1>Families</h1><Link className="button" href="/admissions/new">New admission</Link></div>
+      <div className="head"><h1>Families</h1>{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
       <form className="filter"><input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Father, child, CNIC, mobile or family no." /><button className="button">Search</button></form>
       <section className="panel scroll"><p className="muted">{families.length === 500 ? "First 500 families. Search to narrow the list." : `${families.length} families`}</p>
-        <table className="cards"><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th><th className="num">Balance</th></tr></thead><tbody>
-          {families.map((f) => <tr key={f.id}><td data-label="Family"><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td data-label="Father">{f.father_name}<p className="muted">{f.father_cnic}</p></td><td data-label="Children">{f.children}</td><td data-label="Mobile"><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td data-label="Balance" className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td></tr>)}
+        <table className="cards"><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th>{fees && <th className="num">Balance</th>}</tr></thead><tbody>
+          {families.map((f) => <tr key={f.id}><td data-label="Family"><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td data-label="Father">{f.father_name}<p className="muted">{f.father_cnic}</p></td><td data-label="Children">{f.children}</td><td data-label="Mobile"><DuesPhone family={f} childNames={f.children} due={fees ? f.balance : 0} /></td>{fees && <td data-label="Balance" className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td>}</tr>)}
         </tbody></table></section>
     </>
   );

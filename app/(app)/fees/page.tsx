@@ -4,12 +4,12 @@ import { addMonthlyFees, receivePayment } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { DuesPhone } from "@/components/dues-phone";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { familyNo, receiptNo, rs, showDate, today } from "@/lib/format";
 
 export default async function Fees() {
-  await requireAdmin();
+  await requireAccess("fees");
   const [due, receipts, unset] = await Promise.all([
     rows(`SELECT f.id, f.father_name, f.father_phone, f.whatsapp, b.billed - b.paid AS balance,
             (SELECT string_agg(s.name, ', ' ORDER BY s.id) FROM students s WHERE s.family_id = f.id AND s.status = 'active') AS children

@@ -36,7 +36,7 @@ export function FamilyInputs({ bind }: { bind: Bind }) {
 
 export type ClassRow = { id: number; name: string; monthly_fee: number; admission_fee: number; sections: string[] };
 
-export function StudentInputs({ bind, classes }: { bind: Bind; classes: ClassRow[] }) {
+export function StudentInputs({ bind, classes, fees }: { fees: boolean; bind: Bind; classes: ClassRow[] }) {
   return (
     <div className="grid">
       <Field label="Student's name" urdu="طالب علم کا نام" required><input {...bind("name")} required maxLength={120} /></Field>
@@ -49,7 +49,7 @@ export function StudentInputs({ bind, classes }: { bind: Bind; classes: ClassRow
       <Field label="Religion" urdu="مذہب" required><input {...bind("religion")} required /></Field>
       <Field label="Previous school" urdu="سابقہ سکول"><input {...bind("previous_school")} /></Field>
       <Field label="Previous class" urdu="سابقہ جماعت"><input {...bind("previous_class")} /></Field>
-      <Field label="Monthly concession (Rs)" urdu="ماہانہ فیس میں رعایت"><input type="number" min={0} step={1} {...bind("monthly_concession")} /></Field>
+      {fees && <Field label="Monthly concession (Rs)" urdu="ماہانہ فیس میں رعایت"><input type="number" min={0} step={1} {...bind("monthly_concession")} /></Field>}
       <Field label="Illness or allergy" urdu="بیماری یا الرجی" wide><input {...bind("medical_notes")} /></Field>
     </div>
   );

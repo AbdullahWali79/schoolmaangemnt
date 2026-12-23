@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { saveAttendance } from "@/app/staff-actions";
 import { ActionForm } from "@/components/action-form";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { monthName, showDate, today } from "@/lib/format";
 import { isoDate } from "@/lib/schemas";
 
 export default async function Attendance({ searchParams }: { searchParams: Promise<{ day?: string | string[] }> }) {
-  await requireAdmin();
+  await requireAccess("teachers");
   const asked = isoDate.safeParse((await searchParams).day);
   const day = asked.success && asked.data <= today() ? asked.data : today();
   const teachers = await rows(

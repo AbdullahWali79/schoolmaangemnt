@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { phoneOrCnic, toId } from "@/lib/family";
 import { admissionNo, familyNo } from "@/lib/format";
 
-type Search = Promise<{ q?: string | string[]; class?: string | string[]; status?: string | string[] }>;
+type Search = Promise<{ q?: string | string[]; class?: string | string[]; status?: string | string[]; section?: string | string[] }>;
 
 export default async function Students({ searchParams }: { searchParams: Search }) {
-  await requireAdmin();
+  const user = await requireAccess("students", "fees");
   const params = await searchParams;
   const q = String(params.q ?? "").trim().slice(0, 80);
   const classId = toId(String(params.class ?? ""));
   const status = params.status === "left" ? "left" : "active";
+  const section = String(params.section ?? "").slice(0, 20);
   const number = q.match(/^(?:nss-?)?0*(\d{1,9})$/i)?.[1];
   const [classes, students] = await Promise.all([
     rows("SELECT id, name FROM classes ORDER BY sort_order"),
@@ -19,12 +21,12 @@ export default async function Students({ searchParams }: { searchParams: Search 
           FROM students s JOIN classes c ON c.id = s.class_id JOIN families f ON f.id = s.family_id
           WHERE s.status = $1 AND ($2 = 0 OR s.class_id = $2)
             AND ($3 = '' OR strpos(lower(s.name), lower($3)) > 0 OR strpos(lower(f.father_name), lower($3)) > 0
-                 OR ($5 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $5) > 0 OR strpos(f.father_phone, $5) > 0)) OR s.id = $4)
-          ORDER BY c.sort_order, s.name LIMIT 500`, [status, classId, q, number ? Number(number) : 0, phoneOrCnic(q)]),
+                 OR ($5 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $5) > 0 OR strpos(f.father_phone, $5) > 0)) OR s.id = $4) AND ($6 = '' OR s.section = $6)
+          ORDER BY c.sort_order, s.name LIMIT 500`, [status, classId, q, number ? Number(number) : 0, phoneOrCnic(q), section]),
   ]);
   return (
     <>
-      <div className="head"><h1>Students</h1><Link className="button" href="/admissions/new">New admission</Link></div>
+      <div className="head"><h1>Students{section && `, section ${section}`}</h1>{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
       <form className="filter">
         <input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Name, father, mobile or admission no." />
         <select name="class" defaultValue={classId || ""} aria-label="Class"><option value="">All classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>

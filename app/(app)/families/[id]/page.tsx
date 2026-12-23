@@ -6,15 +6,17 @@ import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { InstallmentFields } from "@/components/installment-fields";
 import { DuesPhone } from "@/components/dues-phone";
-import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { familyLedger, toId } from "@/lib/family";
 import { familyNo, receiptNo, rs, showDate, today } from "@/lib/format";
 
 export default async function Family({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  const user = await requireAccess("students", "fees");
   const data = await familyLedger(toId((await params).id));
   if (!data) notFound();
   const { family: f, children, lines, payments, plans, due, advance } = data;
+  const fees = can(user, "fees"), records = can(user, "students");
   // A fresh key after each payment or charge; remounting the forms with it also clears them.
   const payKey = randomUUID(), chargeKey = randomUUID();
   const childDue = (id: number) => lines.filter((l) => l.student_id === id).reduce((sum, l) => sum + l.remaining, 0);
@@ -22,13 +24,13 @@ export default async function Family({ params }: { params: Promise<{ id: string 
   const monthly = active.reduce((sum, c) => sum + Math.max(0, c.monthly_fee - c.monthly_concession), 0);
   return (
     <>
-      <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · <DuesPhone family={f} childNames={active.map((c) => c.name).join(", ") || null} due={due} /></p><p>{f.address}</p></div>
-        <div className="actions"><Link className="button" href={`/families/${f.id}/voucher`}>Fee voucher</Link><Link className="button secondary" href={`/fees/slips?family=${f.id}`}>Slip for WhatsApp</Link><Link className="button secondary" href={`/admissions/new?family=${f.id}`}>Admit another child</Link><Link className="button secondary" href={`/families/${f.id}/edit`}>Edit</Link></div></div>
-      <dl className="figures"><div><dt>Total due</dt><dd>{rs(due)}</dd></div><div><dt>Advance</dt><dd>{rs(advance)}</dd></div><div><dt>Monthly fee, all children</dt><dd>{rs(monthly)}</dd></div></dl>
-      <section className="panel scroll"><h2>Children</h2><table className="cards"><thead><tr><th>Name</th><th>Class</th><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></tr></thead><tbody>
-        {children.map((c) => <tr key={c.id}><td data-label="Name"><Link href={`/students/${c.id}`}>{c.name}</Link>{c.status === "left" && " (left)"}</td><td data-label="Class">{c.class_name}</td><td data-label="Monthly fee" className="num">{rs(c.monthly_fee)}</td><td data-label="Concession" className="num">{rs(c.monthly_concession)}</td><td data-label="Due" className="num">{rs(childDue(c.id))}</td></tr>)}
+      <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · <DuesPhone family={f} childNames={active.map((c) => c.name).join(", ") || null} due={fees ? due : 0} /></p><p>{f.address}</p></div>
+        <div className="actions">{fees && <><Link className="button" href={`/families/${f.id}/voucher`}>Fee voucher</Link><Link className="button secondary" href={`/fees/slips?family=${f.id}`}>Slip for WhatsApp</Link></>}{records && <><Link className="button secondary" href={`/admissions/new?family=${f.id}`}>Admit another child</Link><Link className="button secondary" href={`/families/${f.id}/edit`}>Edit</Link></>}</div></div>
+      {fees && <dl className="figures"><div><dt>Total due</dt><dd>{rs(due)}</dd></div><div><dt>Advance</dt><dd>{rs(advance)}</dd></div><div><dt>Monthly fee, all children</dt><dd>{rs(monthly)}</dd></div></dl>}
+      <section className="panel scroll"><h2>Children</h2><table className="cards"><thead><tr><th>Name</th><th>Class</th>{fees && <><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></>}</tr></thead><tbody>
+        {children.map((c) => <tr key={c.id}><td data-label="Name"><Link href={`/students/${c.id}`}>{c.name}</Link>{c.status === "left" && " (left)"}</td><td data-label="Class">{c.class_name}</td>{fees && <><td data-label="Monthly fee" className="num">{rs(c.monthly_fee)}</td><td data-label="Concession" className="num">{rs(c.monthly_concession)}</td><td data-label="Due" className="num">{rs(childDue(c.id))}</td></>}</tr>)}
       </tbody></table></section>
-      <div className="two">
+      {fees && <><div className="two">
         <section className="panel"><h2>Receive payment</h2>
           <ActionForm key={payKey} action={receivePayment.bind(null, f.id)} submit="Save and open receipt">
             <input type="hidden" name="request_key" value={payKey} />
@@ -63,7 +65,7 @@ export default async function Family({ params }: { params: Promise<{ id: string 
       <section className="panel scroll"><h2>Receipts</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
         <table className="cards"><thead><tr><th>Receipt</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>
           {payments.map((p) => <tr key={p.id}><td data-label="Receipt"><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Paid by">{p.method}</td><td data-label="Note">{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td data-label="Amount" className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td></tr>)}
-        </tbody></table>}</section>
+        </tbody></table>}</section></>}
     </>
   );
 }

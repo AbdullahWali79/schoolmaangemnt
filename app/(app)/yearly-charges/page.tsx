@@ -2,13 +2,13 @@ import { addYearlyCharge, applyYearlyCharges, removeYearlyCharge, saveYearlyChar
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { InstallmentFields } from "@/components/installment-fields";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { rs, sessionOf, showDate, today } from "@/lib/format";
 import { session as sessionSchema } from "@/lib/schemas";
 
 export default async function Yearly({ searchParams }: { searchParams: Promise<{ session?: string | string[] }> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const now = sessionOf(today());
   const asked = sessionSchema.safeParse((await searchParams).session);
   const session = asked.success ? asked.data : now;

@@ -1,6 +1,6 @@
 import { Field } from "./fields";
 
-export function TeacherInputs({ value = {} }: { value?: Record<string, any> }) {
+export function TeacherInputs({ value = {}, pay }: { value?: Record<string, any>; pay: boolean }) {
   const v = (name: string) => ({ name, defaultValue: value[name] ?? "" });
   return (
     <div className="grid">
@@ -11,7 +11,7 @@ export function TeacherInputs({ value = {} }: { value?: Record<string, any> }) {
       <Field label="Designation" urdu="عہدہ"><input {...v("designation")} placeholder="Teacher, Principal, Qari" /></Field>
       <Field label="Qualification" urdu="تعلیم"><input {...v("qualification")} placeholder="B.Ed, M.A" /></Field>
       <Field label="Joining date" urdu="تاریخ تقرری" required><input type="date" {...v("joining_date")} required /></Field>
-      <Field label="Monthly salary (Rs)" urdu="ماہانہ تنخواہ" required><input type="number" min={0} step={1} {...v("monthly_salary")} required /></Field>
+      {pay && <Field label="Monthly salary (Rs)" urdu="ماہانہ تنخواہ" required><input type="number" min={0} step={1} {...v("monthly_salary")} required /></Field>}
       <Field label="Address" urdu="پتہ" wide><textarea {...v("address")} rows={2} maxLength={400} /></Field>
     </div>
   );

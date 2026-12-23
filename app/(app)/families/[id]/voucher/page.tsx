@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/action-form";
-import { requireAdmin } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
 import { familyLedger, toId } from "@/lib/family";
 import { CITY, familyNo, rs, SCHOOL, showDate, today } from "@/lib/format";
 
 export default async function Voucher({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireAccess("fees");
   const data = await familyLedger(toId((await params).id));
   if (!data) notFound();
   const { family: f, due, advance } = data;

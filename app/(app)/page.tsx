@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireUser } from "@/lib/auth";
 import { one, rows } from "@/lib/db";
 import { count, monthName, receiptNo, rs, showDate, today } from "@/lib/format";
 import { feesByClass } from "@/lib/reports";
 
 export default async function Dashboard() {
-  await requireAdmin();
+  const user = await requireUser();
+  const people = can(user, "students", "fees"), fees = can(user, "fees"), teachers = can(user, "teachers"), salaries = can(user, "salaries");
   const date = today(), month = date.slice(0, 7);
   const [classes, money, receipts, staff] = await Promise.all([
     feesByClass(),
@@ -18,26 +20,26 @@ export default async function Dashboard() {
          FROM teacher_balances`, [date]),
   ]);
   const total = (key: "students" | "boys" | "girls" | "paid" | "pending" | "unbilled" | "due") => classes.reduce((n, c) => n + c[key], 0);
-  const cell = (c: { id: number }, n: number, fee: string) => n ? <Link href={`/reports/students?class=${c.id}&fee=${fee}`}>{n}</Link> : <span className="muted">0</span>;
+  const cell = (c: { id: number }, n: number, fee: string) => n ? <Link href={fees ? `/reports/students?class=${c.id}&fee=${fee}` : `/admissions?class=${c.id}`}>{n}</Link> : <span className="muted">0</span>;
   return (
     <>
-      <div className="head"><h1>Dashboard</h1><div className="actions"><Link className="button" href="/admissions/new">New admission</Link><Link className="button secondary" href="/fees">Receive fees</Link></div></div>
+      <div className="head"><h1>Dashboard</h1><div className="actions">{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}{fees && <Link className="button secondary" href="/fees">Receive fees</Link>}</div></div>
       <nav className="figures links" aria-label="Totals">
-        <Link href="/reports/students"><span>Total students</span><strong>{total("students")}</strong><span>{count(total("boys"), "boy", "boys")}, {count(total("girls"), "girl", "girls")}</span></Link>
-        <Link href="/reports/students?fee=pending"><span>Fees pending</span><strong>{rs(total("due"))}</strong><span>{count(total("pending"), "student", "students")}</span></Link>
+        {people && <Link href={fees ? "/reports/students" : "/admissions"}><span>Total students</span><strong>{total("students")}</strong><span>{count(total("boys"), "boy", "boys")}, {count(total("girls"), "girl", "girls")}</span></Link>}
+        {fees && <><Link href="/reports/students?fee=pending"><span>Fees pending</span><strong>{rs(total("due"))}</strong><span>{count(total("pending"), "student", "students")}</span></Link>
         <Link href="/reports/students?fee=paid"><span>Fees cleared</span><strong>{total("paid")}</strong><span>students with nothing due</span></Link>
-        <Link href={`/reports/received?month=${month}`}><span>Received in {monthName(month)}</span><strong>{rs(money.month)}</strong><span>{count(money.families, "family", "families")}, {rs(money.today)} today</span></Link>
-        <Link href="/teachers"><span>Teachers</span><strong>{staff.teachers}</strong><span>{staff.marked ? `${staff.absent} absent today` : "Attendance not marked today"}</span></Link>
-        <Link href="/teachers/salaries"><span>Salaries due</span><strong>{rs(staff.due)}</strong><span>{count(staff.unpaid, "teacher", "teachers")}</span></Link>
+        <Link href={`/reports/received?month=${month}`}><span>Received in {monthName(month)}</span><strong>{rs(money.month)}</strong><span>{count(money.families, "family", "families")}, {rs(money.today)} today</span></Link></>}
+        {teachers && <Link href="/teachers"><span>Teachers</span><strong>{staff.teachers}</strong><span>{staff.marked ? `${staff.absent} absent today` : "Attendance not marked today"}</span></Link>}
+        {salaries && <Link href="/teachers/salaries"><span>Salaries due</span><strong>{rs(staff.due)}</strong><span>{count(staff.unpaid, "teacher", "teachers")}</span></Link>}
       </nav>
-      {total("unbilled") > 0 && <p><Link href="/reports/students?fee=unbilled">{count(total("unbilled"), "student", "students")}</Link> with no fee added yet. <Link href="/fees">Add monthly fee</Link></p>}
-      <section className="panel scroll"><h2>Class by class</h2>
-        <table className="tight"><thead><tr><th>Class</th><th className="num">Students</th><th className="num">Cleared</th><th className="num">Pending</th><th className="num">Pending amount</th></tr></thead><tbody>
-          {classes.map((c) => <tr key={c.id}><td>{c.name}</td><td className="num">{cell(c, c.students, "all")}</td><td className="num">{cell(c, c.paid, "paid")}</td><td className="num">{cell(c, c.pending, "pending")}</td><td className="num">{rs(c.due)}</td></tr>)}
-          <tr className="total"><td>Total</td><td className="num">{total("students")}</td><td className="num">{total("paid")}</td><td className="num">{total("pending")}</td><td className="num">{rs(total("due"))}</td></tr>
-        </tbody></table><p className="muted">Click any number to see the names.</p></section>
-      <section className="panel scroll"><h2>Latest payments</h2>{receipts.length === 0 ? <p className="muted">No payments yet.</p> :
-        <table className="cards"><thead><tr><th>Receipt</th><th>Father</th><th>Date</th><th className="num">Amount</th></tr></thead><tbody>{receipts.map((p) => <tr key={p.id}><td data-label="Receipt"><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td data-label="Father"><Link href={`/families/${p.family_id}`}>{p.father_name}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Amount" className="num">{rs(p.amount)}</td></tr>)}</tbody></table>}</section>
+      {fees && total("unbilled") > 0 && <p><Link href="/reports/students?fee=unbilled">{count(total("unbilled"), "student", "students")}</Link> with no fee added yet. <Link href="/fees">Add monthly fee</Link></p>}
+      {people && <section className="panel scroll"><h2>Class by class</h2>
+        <table className="tight"><thead><tr><th>Class</th><th className="num">Students</th>{fees && <><th className="num">Cleared</th><th className="num">Pending</th><th className="num">Pending amount</th></>}</tr></thead><tbody>
+          {classes.map((c) => <tr key={c.id}><td>{c.name}</td><td className="num">{cell(c, c.students, "all")}</td>{fees && <><td className="num">{cell(c, c.paid, "paid")}</td><td className="num">{cell(c, c.pending, "pending")}</td><td className="num">{rs(c.due)}</td></>}</tr>)}
+          <tr className="total"><td>Total</td><td className="num">{total("students")}</td>{fees && <><td className="num">{total("paid")}</td><td className="num">{total("pending")}</td><td className="num">{rs(total("due"))}</td></>}</tr>
+        </tbody></table><p className="muted">Click any number to see the names.</p></section>}
+      {fees && <section className="panel scroll"><h2>Latest payments</h2>{receipts.length === 0 ? <p className="muted">No payments yet.</p> :
+        <table className="cards"><thead><tr><th>Receipt</th><th>Father</th><th>Date</th><th className="num">Amount</th></tr></thead><tbody>{receipts.map((p) => <tr key={p.id}><td data-label="Receipt"><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td data-label="Father"><Link href={`/families/${p.family_id}`}>{p.father_name}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Amount" className="num">{rs(p.amount)}</td></tr>)}</tbody></table>}</section>}
     </>
   );
 }

@@ -10,7 +10,7 @@ import { FamilyInputs, Field, StudentInputs, type ClassRow } from "./fields";
 type Values = Record<string, string>;
 const newChild = (): Values => ({ religion: "Islam", monthly_concession: "0" });
 
-export function AdmissionForm({ classes, date, linked }: { classes: ClassRow[]; date: string; linked?: FamilyMatch }) {
+export function AdmissionForm({ classes, date, linked, fees }: { fees: boolean; classes: ClassRow[]; date: string; linked?: FamilyMatch }) {
   const router = useRouter();
   const [family, setFamily] = useState<Values>({});
   const [link, setLink] = useState<FamilyMatch | undefined>(linked);
@@ -122,7 +122,7 @@ export function AdmissionForm({ classes, date, linked }: { classes: ClassRow[]; 
           <h2>{i + 2}. {child.name?.trim() || `Child ${i + 1}`}
             {children.length > 1 && <button type="button" className="link-button" onClick={() => setChildren((all) => all.filter((_, k) => k !== i))}>Remove</button>}
           </h2>
-          <StudentInputs classes={classes} bind={(name) => ({ name: `${name}_${i}`, value: child[name] ?? "", onChange: (e: any) => edit(i, name, e.target.value) })} />
+          <StudentInputs fees={fees} classes={classes} bind={(name) => ({ name: `${name}_${i}`, value: child[name] ?? "", onChange: (e: any) => edit(i, name, e.target.value) })} />
         </section>
       ))}
       {children.length < 10 && <button type="button" className="button secondary" onClick={() => setChildren((all) => [...all, newChild()])}>Add another child of this family</button>}
