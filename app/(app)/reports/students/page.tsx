@@ -7,17 +7,18 @@ import { toId } from "@/lib/family";
 import { count, rs } from "@/lib/format";
 import { FEE_FILTERS, studentFees, type FeeFilter } from "@/lib/reports";
 
-export default async function StudentFees({ searchParams }: { searchParams: Promise<{ fee?: string | string[]; class?: string | string[] }> }) {
+export default async function StudentFees({ searchParams }: { searchParams: Promise<{ fee?: string | string[]; class?: string | string[]; section?: string | string[] }> }) {
   await requireAdmin();
   const params = await searchParams;
   const fee: FeeFilter = Object.hasOwn(FEE_FILTERS, String(params.fee)) ? (String(params.fee) as FeeFilter) : "all";
   const classId = toId(String(params.class ?? ""));
-  const [classes, students] = await Promise.all([rows("SELECT id, name FROM classes ORDER BY sort_order"), studentFees(fee, classId)]);
+  const section = String(params.section ?? "").slice(0, 20);
+  const [classes, students] = await Promise.all([rows("SELECT id, name FROM classes ORDER BY sort_order"), studentFees(fee, classId, section)]);
   const sum = (key: "billed" | "due") => students.reduce((n, s) => n + s[key], 0);
   return (
     <>
       <p className="no-print"><Link href="/">Dashboard</Link></p>
-      <div className="head"><h1>{FEE_FILTERS[fee]}{classId > 0 && `, ${classes.find((c) => c.id === classId)?.name ?? ""}`}</h1><PrintButton label="Print list" /></div>
+      <div className="head"><h1>{FEE_FILTERS[fee]}{classId > 0 && `, ${classes.find((c) => c.id === classId)?.name ?? ""} ${section}`}</h1><PrintButton label="Print list" /></div>
       <form className="filter no-print" key={`${fee}-${classId}`}>
         <select name="fee" defaultValue={fee} aria-label="Fees">{Object.entries(FEE_FILTERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select name="class" defaultValue={classId || ""} aria-label="Class"><option value="">All classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>

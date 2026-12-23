@@ -4,11 +4,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { hashPassword } from "../lib/password.mjs";
 
+// A database named on the command line wins over the live one in .env.local.
+const given = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
-const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const connectionString = given ?? process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is not set");
 
+console.log(`database: ${new URL(connectionString).hostname.split(".")[0]}`);
 const client = new pg.Client({ connectionString });
 await client.connect();
 try {

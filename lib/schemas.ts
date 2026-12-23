@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-const digits = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : v);
+export const digits = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : v);
 const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
-const text = (label: string, max = 120) => z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`).max(max, `${label} is too long`);
-const optional = (max = 200) => z.preprocess(blankToNull, z.string().trim().max(max, "Text is too long").nullable().default(null));
+export const text = (label: string, max = 120) => z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`).max(max, `${label} is too long`);
+export const optional = (max = 200) => z.preprocess(blankToNull, z.string().trim().max(max, "Text is too long").nullable().default(null));
 
-const idCard = (label: string) =>
+export const idCard = (label: string) =>
   z.string({ error: `${label} is required` }).regex(/^\d{13}$/, `${label} must have 13 digits`)
     .transform((d) => `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`);
-const phone = (label: string) =>
+export const phone = (label: string) =>
   z.string({ error: `${label} is required` }).regex(/^0\d{9,10}$/, `${label} must look like 0300-1234567`);
 
 export const cnic = z.preprocess(digits, idCard("Father's CNIC"));
@@ -40,7 +40,7 @@ export const studentSchema = z.object({
   b_form: z.preprocess((v) => digits(v) || null, idCard("B-Form number").nullable()),
   religion: text("Religion", 40),
   class_id: z.coerce.number("Choose a class").int().positive("Choose a class"),
-  section: optional(20),
+  section: z.preprocess((v) => (typeof v === "string" ? v.trim().toUpperCase() || null : v), z.string().max(20).nullable().default(null)),
   previous_school: optional(),
   previous_class: optional(40),
   medical_notes: optional(400),

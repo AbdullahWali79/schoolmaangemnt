@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { billInstallments, billMonth, billNewStudents, billYear, rebillPlans } from "@/lib/billing";
-import { brokenUnique, one, rows, transaction, type Db } from "@/lib/db";
+import { brokenLink, brokenUnique, one, rows, transaction, type Db } from "@/lib/db";
 import { monthName, today } from "@/lib/format";
 import { hashPassword, verifyPassword } from "@/lib/password.mjs";
 import * as s from "@/lib/schemas";
@@ -87,6 +87,7 @@ const list = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `$${i 
 
 const uniqueMessage = (error: unknown) => {
   const name = brokenUnique(error);
+  if (brokenLink(error)) return "That section is not in the chosen class. Choose the section again.";
   if (name?.includes("father_cnic")) return "This father's CNIC already has a family record. Link the child to that family instead.";
   if (name?.includes("b_form")) return "A student with this B-Form number is already admitted.";
   return undefined;

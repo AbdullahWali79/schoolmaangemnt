@@ -39,3 +39,6 @@ export function brokenUnique(error: unknown): string | undefined {
   const e = error as { code?: string; constraint?: string };
   return e?.code === "23505" ? (e.constraint ?? "unknown") : undefined;
 }
+
+/** True when a row is still used by another table, or points at one that does not exist. */
+export const brokenLink = (error: unknown) => ["23503", "23001"].includes((error as { code?: string })?.code ?? "");

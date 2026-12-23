@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ClassSection } from "./class-section";
 
 export function Field({ label, urdu, required, wide, children }: { label: string; urdu?: string; required?: boolean; wide?: boolean; children: ReactNode }) {
   return (
@@ -33,7 +34,7 @@ export function FamilyInputs({ bind }: { bind: Bind }) {
   );
 }
 
-export type ClassRow = { id: number; name: string; monthly_fee: number; admission_fee: number };
+export type ClassRow = { id: number; name: string; monthly_fee: number; admission_fee: number; sections: string[] };
 
 export function StudentInputs({ bind, classes }: { bind: Bind; classes: ClassRow[] }) {
   return (
@@ -44,10 +45,7 @@ export function StudentInputs({ bind, classes }: { bind: Bind; classes: ClassRow
       </Field>
       <Field label="Date of birth" urdu="تاریخ پیدائش" required><input type="date" {...bind("dob")} required /></Field>
       <Field label="B-Form number" urdu="ب فارم نمبر"><input {...bind("b_form")} inputMode="numeric" placeholder="36603-1234567-1" /></Field>
-      <Field label="Class" urdu="جماعت" required>
-        <select {...bind("class_id")} required><option value="">Choose</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-      </Field>
-      <Field label="Section" urdu="سیکشن"><input {...bind("section")} maxLength={20} /></Field>
+      <ClassSection classes={classes} classInput={bind("class_id")} sectionInput={bind("section")} />
       <Field label="Religion" urdu="مذہب" required><input {...bind("religion")} required /></Field>
       <Field label="Previous school" urdu="سابقہ سکول"><input {...bind("previous_school")} /></Field>
       <Field label="Previous class" urdu="سابقہ جماعت"><input {...bind("previous_class")} /></Field>

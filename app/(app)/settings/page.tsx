@@ -1,16 +1,17 @@
+import Link from "next/link";
 import { changePassword, saveClassFees } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
-import { Field, type ClassRow } from "@/components/fields";
+import { Field } from "@/components/fields";
 import { requireAdmin } from "@/lib/auth";
-import { rows } from "@/lib/db";
+import { getClasses } from "@/lib/classes";
 
 export default async function Settings() {
   const user = await requireAdmin();
-  const classes = await rows<ClassRow>("SELECT id, name, monthly_fee, admission_fee FROM classes ORDER BY sort_order");
+  const classes = await getClasses();
   return (
     <>
       <div className="head"><h1>Settings</h1></div>
-      <ActionForm className="panel" action={saveClassFees} submit="Save class fees"><h2>Class fees (Rs)</h2>
+      <ActionForm className="panel" action={saveClassFees} submit="Save class fees"><h2>Class fees (Rs) <Link href="/classes">Add or delete classes</Link></h2>
         <table><thead><tr><th>Class</th><th>Monthly fee</th><th>Admission fee</th></tr></thead><tbody>{classes.map((c) => <tr key={c.id}><td>{c.name}</td>
           <td><input type="number" min={0} step={1} required name={`monthly_${c.id}`} defaultValue={c.monthly_fee} aria-label={`${c.name} monthly fee`} /></td>
           <td><input type="number" min={0} step={1} required name={`admission_${c.id}`} defaultValue={c.admission_fee} aria-label={`${c.name} admission fee`} /></td></tr>)}</tbody></table></ActionForm>

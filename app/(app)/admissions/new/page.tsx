@@ -1,7 +1,6 @@
 import { AdmissionForm } from "@/components/admission-form";
-import type { ClassRow } from "@/components/fields";
 import { requireAdmin } from "@/lib/auth";
-import { rows } from "@/lib/db";
+import { getClasses } from "@/lib/classes";
 import { familyLedger, toId } from "@/lib/family";
 import { today } from "@/lib/format";
 
@@ -9,7 +8,7 @@ export default async function NewAdmission({ searchParams }: { searchParams: Pro
   await requireAdmin();
   const id = toId(String((await searchParams).family ?? ""));
   const [classes, linked] = await Promise.all([
-    rows<ClassRow>("SELECT id, name, monthly_fee, admission_fee FROM classes ORDER BY sort_order"),
+    getClasses(),
     id ? familyLedger(id) : undefined,
   ]);
   const f = linked?.family;

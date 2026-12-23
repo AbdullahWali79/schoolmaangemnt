@@ -6,7 +6,7 @@ import { rows } from "./db";
  * a family's payments clear its oldest charges first, so the dues here add up to the family balances.
  */
 const STUDENT_FEES = `
-  SELECT s.id, s.name, s.status, s.family_id, s.class_id, s.gender, COALESCE(d.billed, 0) AS billed, COALESCE(d.due, 0) AS due
+  SELECT s.id, s.name, s.status, s.family_id, s.class_id, s.section, s.gender, COALESCE(d.billed, 0) AS billed, COALESCE(d.due, 0) AS due
   FROM students s LEFT JOIN (
     SELECT student_id, sum(amount) AS billed, sum(remaining) AS due FROM (
       SELECT ch.student_id, ch.amount, LEAST(ch.amount, GREATEST(0,
@@ -40,10 +40,19 @@ const WHERE: Record<FeeFilter, string> = {
   unbilled: "f.status = 'active' AND f.billed = 0",
 };
 
-export const studentFees = (filter: FeeFilter, classId: number) => rows(
-  `SELECT f.id, f.name, f.status, f.family_id, f.billed::int, f.due::int, c.name AS class_name,
+export const studentFees = (filter: FeeFilter, classId: number, section = "") => rows(
+  `SELECT f.id, f.name, f.status, f.family_id, f.billed::int, f.due::int, concat_ws(' ', c.name, f.section) AS class_name,
      fa.father_name, fa.father_phone, fa.whatsapp, b.billed - b.paid AS family_due,
      (SELECT string_agg(k.name, ', ' ORDER BY k.id) FROM students k WHERE k.family_id = fa.id AND k.status = 'active') AS children
    FROM (${STUDENT_FEES}) f JOIN classes c ON c.id = f.class_id JOIN families fa ON fa.id = f.family_id JOIN family_balances b ON b.family_id = fa.id
-   WHERE ${WHERE[filter]} AND ($1 = 0 OR f.class_id = $1)
-   ORDER BY c.sort_order, f.name`, [classId]);
+   WHERE ${WHERE[filter]} AND ($1 = 0 OR f.class_id = $1) AND ($2 = '' OR f.section = $2)
+   ORDER BY c.sort_order, f.section, f.name`, [classId, section]);
+
+/** The classes a teacher looks after, with their students and fees. */
+export const teacherClasses = (teacherId: number) => rows(
+  `SELECT tc.id, tc.class_id, tc.section, tc.subject, tc.incharge, c.name AS class_name,
+     count(f.id) FILTER (WHERE f.status = 'active') AS students,
+     count(f.id) FILTER (WHERE f.due > 0) AS pending, COALESCE(sum(f.due), 0)::int AS due
+   FROM teacher_classes tc JOIN classes c ON c.id = tc.class_id
+   LEFT JOIN (${STUDENT_FEES}) f ON f.class_id = tc.class_id AND (tc.section IS NULL OR f.section = tc.section)
+   WHERE tc.teacher_id = $1 GROUP BY tc.id, c.id ORDER BY c.sort_order, tc.section NULLS FIRST, tc.subject`, [teacherId]);

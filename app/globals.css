@@ -27,7 +27,7 @@ main { max-width: 1120px; margin: auto; padding: 1.5rem 1.25rem 4rem; }
 .notice { background: #fbf0cf; border-bottom: 1px solid #e3cf8d; padding: .6rem 1.25rem; text-align: center; }
 .panel { background: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; margin: 0 0 1.25rem; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.25rem; align-items: start; }
-.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); background: var(--white); border: 1px solid var(--line); border-radius: 6px; margin: 0 0 1.25rem; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); background: var(--white); border: 1px solid var(--line); border-radius: 6px; margin: 0 0 1.25rem; }
 .figures div { padding: 1rem 1.25rem; } .figures dt { color: var(--muted); } .figures dd { margin: 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: .9rem 1.25rem; align-items: end; }
@@ -83,7 +83,13 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
 .figures.links span { color: var(--muted); } .figures.links strong { font-size: 1.6rem; color: var(--board); font-variant-numeric: tabular-nums; }
 .top nav a[aria-current] { color: var(--white); font-weight: 700; }
 
+.phone-only { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin: .5rem 0; } .chips .inline { display: inline-block; }
+.menu { list-style: none; margin: 0; padding: 0; } .menu a { display: block; padding: 1rem 0; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
+.class-row > summary { font-size: 1.1rem; font-weight: 600; } .class-row > summary .muted { font-weight: 400; font-size: .95rem; margin-left: .5rem; }
+
 @media screen and (max-width: 640px) {
+  .top nav a.wide-only { display: none; }
   main { padding: 1rem .75rem calc(6rem + env(safe-area-inset-bottom)); }
   h1 { font-size: 1.45rem; }
   .panel { padding: 1rem .85rem; }
