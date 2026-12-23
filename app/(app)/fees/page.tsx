@@ -27,11 +27,11 @@ export default async function Fees() {
           <p className="muted">Yearly charge installments for the month are added too. Safe to press again. Students who already have this month&apos;s fee are skipped.</p></ActionForm></section>
       <section className="panel scroll"><h2>Families with dues <span className="muted">{due.length} families, {rs(due.reduce((n, f) => n + f.balance, 0))}</span></h2>
         <p className="muted">Click a number to open WhatsApp with the dues message ready. Then press send. When a parent pays, use Receive to take all or part of the dues.</p>
-        <table><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>WhatsApp</th><th className="num">Due</th><th>Payment</th></tr></thead><tbody>
-          {due.map((f) => <tr key={f.id}><td><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td>{f.father_name}</td><td>{f.children}</td><td><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td className="num">{rs(f.balance)}</td>
-            <td><details><summary>Receive</summary><ReceiveForm family={f} /></details></td></tr>)}
+        <table className="cards"><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>WhatsApp</th><th className="num">Due</th><th>Payment</th></tr></thead><tbody>
+          {due.map((f) => <tr key={f.id}><td data-label="Family"><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td data-label="Father">{f.father_name}</td><td data-label="Children">{f.children}</td><td data-label="WhatsApp"><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td data-label="Due" className="num">{rs(f.balance)}</td>
+            <td data-label="Payment"><details><summary>Receive</summary><ReceiveForm family={f} /></details></td></tr>)}
         </tbody></table></section>
-      <section className="panel scroll"><h2>Latest receipts</h2><table><tbody>{receipts.map((p) => <tr key={p.id}><td><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td>{showDate(p.paid_on)}</td><td>{p.father_name}</td><td>{p.method}</td><td className="num">{rs(p.amount)}</td></tr>)}</tbody></table></section>
+      <section className="panel scroll"><h2>Latest receipts</h2><table className="cards"><thead><tr><th>Receipt</th><th>Date</th><th>Father</th><th>Paid by</th><th className="num">Amount</th></tr></thead><tbody>{receipts.map((p) => <tr key={p.id}><td data-label="Receipt"><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Father">{p.father_name}</td><td data-label="Paid by">{p.method}</td><td data-label="Amount" className="num">{rs(p.amount)}</td></tr>)}</tbody></table></section>
     </>
   );
 }

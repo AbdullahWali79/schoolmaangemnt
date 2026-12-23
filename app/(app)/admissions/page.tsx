@@ -32,8 +32,8 @@ export default async function Students({ searchParams }: { searchParams: Search 
         <button className="button">Search</button>
       </form>
       <section className="panel scroll"><p className="muted">{students.length === 500 ? "First 500 students. Search to narrow the list." : `${students.length} students`}</p>
-        <table><thead><tr><th>Adm. no.</th><th>Student</th><th>Father</th><th>Class</th><th>Mobile</th><th>Family</th></tr></thead><tbody>
-          {students.map((s) => <tr key={s.id}><td>{admissionNo(s.id)}</td><td><Link href={`/students/${s.id}`}>{s.name}</Link></td><td>{s.father_name}</td><td>{s.class_name} {s.section}</td><td>{s.father_phone}</td><td><Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></td></tr>)}
+        <table className="cards"><thead><tr><th>Adm. no.</th><th>Student</th><th>Father</th><th>Class</th><th>Mobile</th><th>Family</th></tr></thead><tbody>
+          {students.map((s) => <tr key={s.id}><td data-label="Adm. no.">{admissionNo(s.id)}</td><td data-label="Student"><Link href={`/students/${s.id}`}>{s.name}</Link></td><td data-label="Father">{s.father_name}</td><td data-label="Class">{s.class_name} {s.section}</td><td data-label="Mobile">{s.father_phone}</td><td data-label="Family"><Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></td></tr>)}
         </tbody></table>
       </section>
     </>

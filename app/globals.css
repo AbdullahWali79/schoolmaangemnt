@@ -53,7 +53,6 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 th { font-size: .9rem; color: var(--muted); font-weight: 600; } th.num { text-align: right; } tr.off td { color: var(--muted); text-decoration: line-through; } tr.off td.act { text-decoration: none; }
 td a { white-space: nowrap; }
 td input { min-width: 80px; }
-@media (max-width: 640px) { .top nav { order: 3; flex: 1 0 100%; } .top-in { justify-content: space-between; } }
 .matches { list-style: none; margin: .75rem 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
 .matches li, .linked { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .75rem; } .matches li + li { border-top: 1px solid var(--line); }
 .linked { background: #e6eee9; border-radius: 4px; }
@@ -76,4 +75,42 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
   body { background: white; font-size: 12px; } main { padding: 0; max-width: none; }
   .sheet { border: 0; padding: 0; max-width: none; break-inside: avoid; } .sheet + .sheet { border-top: 1px dashed #000; padding-top: 1rem; }
   th, td { padding: .3rem .4rem; }
+}
+
+.figures.links a { display: grid; align-content: start; gap: .1rem; padding: 1rem 1.25rem; color: var(--ink); text-decoration: none; }
+.figures.links a:hover { background: #e6eee9; } .figures.links a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.figures.links span { color: var(--muted); } .figures.links strong { font-size: 1.6rem; color: var(--board); font-variant-numeric: tabular-nums; }
+.top nav a[aria-current] { color: var(--white); font-weight: 700; }
+
+@media screen and (max-width: 640px) {
+  main { padding: 1rem .75rem calc(6rem + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.45rem; }
+  .panel { padding: 1rem .85rem; }
+  .top-in { justify-content: space-between; padding: .4rem .85rem; }
+  .top nav { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; background: var(--board-dark); padding-bottom: env(safe-area-inset-bottom); }
+  .top nav a { display: grid; place-items: center; min-height: 56px; padding: .25rem .1rem; text-align: center; font-size: .78rem; line-height: 1.15; border-top: 3px solid transparent; }
+  .top nav a[aria-current] { border-top-color: #e8c25a; background: var(--board); }
+
+  .button, .link-button { min-height: 46px; } .top .link-button { min-height: 40px; }
+  .button { display: inline-grid; place-items: center; text-align: center; }
+  input:not([type=checkbox]), select, textarea { min-height: 48px; }
+  input[type=checkbox] { width: 24px; height: 24px; } .checks label { min-height: 40px; min-width: 40%; }
+  .head .actions, .head .actions > .button, .filter .button, .form-end > .button, .matches .button { width: 100%; } .filter > * { flex-basis: 100%; }
+  .head .actions > .button { flex: 1 1 40%; width: auto; }
+  .figures { grid-template-columns: 1fr 1fr; } .figures div, .figures.links a { padding: .8rem .85rem; } .figures dd, .figures.links strong { font-size: 1.25rem; }
+  .sheet { padding: 1rem .75rem; overflow-x: auto; }
+  summary { min-height: 40px; display: inline-flex; align-items: center; }
+
+  .tight { font-size: .92rem; } .tight th, .tight td { padding: .55rem .25rem; } .tight th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
+  .tight td a { display: inline-block; min-width: 32px; padding: .35rem 0; margin: -.35rem 0; }
+
+  .cards, .cards tbody { display: block; } .cards thead { display: none; }
+  .cards tr { display: block; border: 1px solid var(--line); border-radius: 6px; padding: .5rem .75rem; margin-bottom: .75rem; }
+  .cards td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 0; padding: .35rem 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .cards td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; } .cards td:empty { display: none; }
+  .cards td:first-child { font-weight: 700; font-size: 1.05rem; text-align: left; justify-content: flex-start; } .cards td:first-child::before { content: none; }
+  .cards td a { padding: .3rem 0; }
+  .cards td:has(form), .cards td:has(details) { display: block; text-align: left; } .cards td:has(form)::before, .cards td:has(details)::before { content: none; }
+  .cards summary { display: grid; place-items: center; min-height: 46px; border: 1px solid var(--board); border-radius: 4px; font-weight: 600; text-decoration: none; margin: .25rem 0; }
+  td details[open] { min-width: 0; }
 }

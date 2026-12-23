@@ -25,8 +25,8 @@ export default async function Family({ params }: { params: Promise<{ id: string 
       <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · <DuesPhone family={f} childNames={active.map((c) => c.name).join(", ") || null} due={due} /></p><p>{f.address}</p></div>
         <div className="actions"><Link className="button" href={`/families/${f.id}/voucher`}>Fee voucher</Link><Link className="button secondary" href={`/admissions/new?family=${f.id}`}>Admit another child</Link><Link className="button secondary" href={`/families/${f.id}/edit`}>Edit</Link></div></div>
       <dl className="figures"><div><dt>Total due</dt><dd>{rs(due)}</dd></div><div><dt>Advance</dt><dd>{rs(advance)}</dd></div><div><dt>Monthly fee, all children</dt><dd>{rs(monthly)}</dd></div></dl>
-      <section className="panel scroll"><h2>Children</h2><table><thead><tr><th>Name</th><th>Class</th><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></tr></thead><tbody>
-        {children.map((c) => <tr key={c.id}><td><Link href={`/students/${c.id}`}>{c.name}</Link>{c.status === "left" && " (left)"}</td><td>{c.class_name}</td><td className="num">{rs(c.monthly_fee)}</td><td className="num">{rs(c.monthly_concession)}</td><td className="num">{rs(childDue(c.id))}</td></tr>)}
+      <section className="panel scroll"><h2>Children</h2><table className="cards"><thead><tr><th>Name</th><th>Class</th><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></tr></thead><tbody>
+        {children.map((c) => <tr key={c.id}><td data-label="Name"><Link href={`/students/${c.id}`}>{c.name}</Link>{c.status === "left" && " (left)"}</td><td data-label="Class">{c.class_name}</td><td data-label="Monthly fee" className="num">{rs(c.monthly_fee)}</td><td data-label="Concession" className="num">{rs(c.monthly_concession)}</td><td data-label="Due" className="num">{rs(childDue(c.id))}</td></tr>)}
       </tbody></table></section>
       <div className="two">
         <section className="panel"><h2>Receive payment</h2>
@@ -45,20 +45,20 @@ export default async function Family({ params }: { params: Promise<{ id: string 
           </ActionForm></section>
       </div>
       {plans.length > 0 && <section className="panel scroll"><h2>Yearly charges</h2>
-        <table><thead><tr><th>Child</th><th>Charge</th><th className="num">Total</th><th>Paid over</th><th className="num">Still to be added</th><th /></tr></thead><tbody>
-          {plans.map((p) => <tr key={p.id}><td>{p.student_name}</td><td>{p.title} {p.session}</td><td className="num">{rs(p.total)}{p.total !== p.class_amount && <p className="muted">class: {rs(p.class_amount)}</p>}</td>
-            <td>{p.installments === 1 ? "At once" : `${p.installments} months from ${showDate(p.start_date)}`}</td><td className="num">{rs(p.total - p.billed)}</td>
-            <td className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child">
+        <table className="cards"><thead><tr><th>Child</th><th>Charge</th><th className="num">Total</th><th>Paid over</th><th className="num">Still to be added</th><th /></tr></thead><tbody>
+          {plans.map((p) => <tr key={p.id}><td data-label="Child">{p.student_name}</td><td data-label="Charge">{p.title} {p.session}</td><td data-label="Total" className="num">{rs(p.total)}{p.total !== p.class_amount && <p className="muted">class: {rs(p.class_amount)}</p>}</td>
+            <td data-label="Paid over">{p.installments === 1 ? "At once" : `${p.installments} months from ${showDate(p.start_date)}`}</td><td data-label="Still to be added" className="num">{rs(p.total - p.billed)}</td>
+            <td data-label="" className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child">
               <div className="grid"><InstallmentFields label="Total (Rs)" amount={p.total} months={p.installments} date={p.start_date} /></div></ActionForm></details></td></tr>)}
         </tbody></table><p className="muted">Each installment is added together with that month&apos;s fee. A change here is for this child only.</p></section>}
       <section className="panel scroll"><h2>Fees and charges</h2>{lines.length === 0 ? <p className="muted">Nothing charged yet.</p> :
-        <table><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th><span className="muted">Waive</span></th></tr></thead><tbody>
-          {[...lines].reverse().map((l) => <tr key={l.id} className={l.waived ? "off" : ""}><td>{showDate(l.due_date)}</td><td>{l.student_name}</td><td>{l.title}{l.concession > 0 && <span className="muted"> ({rs(l.concession)} concession)</span>}</td><td className="num">{rs(l.amount)}</td><td className="num">{l.remaining ? rs(l.remaining) : l.waived ? "Waived" : "Paid"}</td>
-            <td className="act"><ActionForm className="inline" quiet action={setWaived.bind(null, l.id)} submit={l.waived ? "Restore" : "Waive"} confirm={l.waived ? undefined : `Waive ${l.title} for ${l.student_name}?`}><input type="hidden" name="waive" value={l.waived ? "no" : "yes"} /></ActionForm></td></tr>)}
+        <table className="cards"><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th><span className="muted">Waive</span></th></tr></thead><tbody>
+          {[...lines].reverse().map((l) => <tr key={l.id} className={l.waived ? "off" : ""}><td data-label="Due date">{showDate(l.due_date)}</td><td data-label="Child">{l.student_name}</td><td data-label="Charge">{l.title}{l.concession > 0 && <span className="muted"> ({rs(l.concession)} concession)</span>}</td><td data-label="Amount" className="num">{rs(l.amount)}</td><td data-label="Unpaid" className="num">{l.remaining ? rs(l.remaining) : l.waived ? "Waived" : "Paid"}</td>
+            <td data-label="Waive" className="act"><ActionForm className="inline" quiet action={setWaived.bind(null, l.id)} submit={l.waived ? "Restore" : "Waive"} confirm={l.waived ? undefined : `Waive ${l.title} for ${l.student_name}?`}><input type="hidden" name="waive" value={l.waived ? "no" : "yes"} /></ActionForm></td></tr>)}
         </tbody></table>}</section>
       <section className="panel scroll"><h2>Receipts</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
-        <table><thead><tr><th>Receipt</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>
-          {payments.map((p) => <tr key={p.id}><td><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td>{showDate(p.paid_on)}</td><td>{p.method}</td><td>{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td></tr>)}
+        <table className="cards"><thead><tr><th>Receipt</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>
+          {payments.map((p) => <tr key={p.id}><td data-label="Receipt"><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Paid by">{p.method}</td><td data-label="Note">{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td data-label="Amount" className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td></tr>)}
         </tbody></table>}</section>
     </>
   );

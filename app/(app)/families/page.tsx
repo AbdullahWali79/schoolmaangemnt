@@ -21,8 +21,8 @@ export default async function Families({ searchParams }: { searchParams: Promise
       <div className="head"><h1>Families</h1><Link className="button" href="/admissions/new">New admission</Link></div>
       <form className="filter"><input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Father, child, CNIC, mobile or family no." /><button className="button">Search</button></form>
       <section className="panel scroll"><p className="muted">{families.length === 500 ? "First 500 families. Search to narrow the list." : `${families.length} families`}</p>
-        <table><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th><th className="num">Balance</th></tr></thead><tbody>
-          {families.map((f) => <tr key={f.id}><td><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td>{f.father_name}<p className="muted">{f.father_cnic}</p></td><td>{f.children}</td><td><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td></tr>)}
+        <table className="cards"><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th><th className="num">Balance</th></tr></thead><tbody>
+          {families.map((f) => <tr key={f.id}><td data-label="Family"><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td data-label="Father">{f.father_name}<p className="muted">{f.father_cnic}</p></td><td data-label="Children">{f.children}</td><td data-label="Mobile"><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td data-label="Balance" className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td></tr>)}
         </tbody></table></section>
     </>
   );

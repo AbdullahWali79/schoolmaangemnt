@@ -2,6 +2,7 @@ export const SCHOOL = "The National Standard School";
 export const CITY = "Vehari";
 
 export const rs = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
+export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const admissionNo = (id: number) => `NSS-${String(id).padStart(4, "0")}`;
 export const familyNo = (id: number) => `F-${String(id).padStart(4, "0")}`;
 export const receiptNo = (id: number) => `R-${String(id).padStart(5, "0")}`;
