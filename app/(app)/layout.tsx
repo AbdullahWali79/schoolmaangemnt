@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <div className="top"><div className="top-in">
         <Link href="/" className="brand">{SCHOOL}</Link>
-        <MainNav {...menuFor(user)} />
+        <MainNav groups={menuFor(user)} />
         <ActionForm action={logout} submit="Log out" quiet className="inline" />
       </div></div>
       {user.must_change_password && <div className="notice">You are still using the first password you were given. <Link href="/settings#password">Change it now</Link></div>}
