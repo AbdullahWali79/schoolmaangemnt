@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { requireAdmin } from "@/lib/auth";
+import { rows } from "@/lib/db";
+import { phoneOrCnic, toId } from "@/lib/family";
+import { admissionNo, familyNo } from "@/lib/format";
+
+type Search = Promise<{ q?: string | string[]; class?: string | string[]; status?: string | string[] }>;
+
+export default async function Students({ searchParams }: { searchParams: Search }) {
+  await requireAdmin();
+  const params = await searchParams;
+  const q = String(params.q ?? "").trim().slice(0, 80);
+  const classId = toId(String(params.class ?? ""));
+  const status = params.status === "left" ? "left" : "active";
+  const number = q.match(/^(?:nss-?)?0*(\d{1,9})$/i)?.[1];
+  const [classes, students] = await Promise.all([
+    rows("SELECT id, name FROM classes ORDER BY sort_order"),
+    rows(`SELECT s.id, s.name, s.section, s.family_id, c.name AS class_name, f.father_name, f.father_phone
+          FROM students s JOIN classes c ON c.id = s.class_id JOIN families f ON f.id = s.family_id
+          WHERE s.status = $1 AND ($2 = 0 OR s.class_id = $2)
+            AND ($3 = '' OR strpos(lower(s.name), lower($3)) > 0 OR strpos(lower(f.father_name), lower($3)) > 0
+                 OR ($5 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $5) > 0 OR strpos(f.father_phone, $5) > 0)) OR s.id = $4)
+          ORDER BY c.sort_order, s.name LIMIT 500`, [status, classId, q, number ? Number(number) : 0, phoneOrCnic(q)]),
+  ]);
+  return (
+    <>
+      <div className="head"><h1>Students</h1><Link className="button" href="/admissions/new">New admission</Link></div>
+      <form className="filter">
+        <input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Name, father, mobile or admission no." />
+        <select name="class" defaultValue={classId || ""} aria-label="Class"><option value="">All classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select name="status" defaultValue={status} aria-label="Status"><option value="active">Studying now</option><option value="left">Left school</option></select>
+        <button className="button">Search</button>
+      </form>
+      <section className="panel scroll"><p className="muted">{students.length === 500 ? "First 500 students. Search to narrow the list." : `${students.length} students`}</p>
+        <table><thead><tr><th>Adm. no.</th><th>Student</th><th>Father</th><th>Class</th><th>Mobile</th><th>Family</th></tr></thead><tbody>
+          {students.map((s) => <tr key={s.id}><td>{admissionNo(s.id)}</td><td><Link href={`/students/${s.id}`}>{s.name}</Link></td><td>{s.father_name}</td><td>{s.class_name} {s.section}</td><td>{s.father_phone}</td><td><Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></td></tr>)}
+        </tbody></table>
+      </section>
+    </>
+  );
+}

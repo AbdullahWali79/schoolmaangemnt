@@ -1,0 +1,56 @@
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { addOtherCharge, receivePayment, setWaived } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
+import { Field } from "@/components/fields";
+import { requireAdmin } from "@/lib/auth";
+import { familyLedger, toId } from "@/lib/family";
+import { familyNo, receiptNo, rs, showDate, today } from "@/lib/format";
+
+export default async function Family({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
+  const data = await familyLedger(toId((await params).id));
+  if (!data) notFound();
+  const { family: f, children, lines, payments, due, advance } = data;
+  // A fresh key after each payment or charge; remounting the forms with it also clears them.
+  const payKey = randomUUID(), chargeKey = randomUUID();
+  const childDue = (id: number) => lines.filter((l) => l.student_id === id).reduce((sum, l) => sum + l.remaining, 0);
+  const active = children.filter((c) => c.status === "active");
+  const monthly = active.reduce((sum, c) => sum + Math.max(0, c.monthly_fee - c.monthly_concession), 0);
+  return (
+    <>
+      <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · {f.father_phone}</p><p>{f.address}</p></div>
+        <div className="actions"><Link className="button" href={`/families/${f.id}/voucher`}>Fee voucher</Link><Link className="button secondary" href={`/admissions/new?family=${f.id}`}>Admit another child</Link><Link className="button secondary" href={`/families/${f.id}/edit`}>Edit</Link></div></div>
+      <dl className="figures"><div><dt>Total due</dt><dd>{rs(due)}</dd></div><div><dt>Advance</dt><dd>{rs(advance)}</dd></div><div><dt>Monthly fee, all children</dt><dd>{rs(monthly)}</dd></div></dl>
+      <section className="panel scroll"><h2>Children</h2><table><thead><tr><th>Name</th><th>Class</th><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></tr></thead><tbody>
+        {children.map((c) => <tr key={c.id}><td><Link href={`/students/${c.id}`}>{c.name}</Link>{c.status === "left" && " (left)"}</td><td>{c.class_name}</td><td className="num">{rs(c.monthly_fee)}</td><td className="num">{rs(c.monthly_concession)}</td><td className="num">{rs(childDue(c.id))}</td></tr>)}
+      </tbody></table></section>
+      <div className="two">
+        <section className="panel"><h2>Receive payment</h2>
+          <ActionForm key={payKey} action={receivePayment.bind(null, f.id)} submit="Save and open receipt">
+            <input type="hidden" name="request_key" value={payKey} />
+            <div className="grid"><Field label="Amount (Rs)" required><input type="number" name="amount" min={1} step={1} required defaultValue={due || ""} /></Field>
+              <Field label="Paid by"><select name="method"><option>Cash</option><option>Bank</option><option>JazzCash</option><option>Easypaisa</option></select></Field>
+              <Field label="Date" required><input type="date" name="paid_on" required max={today()} defaultValue={today()} /></Field><Field label="Note"><input name="note" maxLength={200} /></Field></div>
+            <p className="muted">One payment covers all children. The oldest dues are cleared first and anything extra is kept as advance.</p>
+          </ActionForm></section>
+        <section className="panel"><h2>Add another charge</h2>
+          <ActionForm key={chargeKey} action={addOtherCharge.bind(null, f.id)} submit="Add charge">
+            <input type="hidden" name="request_key" value={chargeKey} />
+            <div className="grid"><Field label="Child" required><select name="student_id" required>{children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+              <Field label="Amount (Rs)" required><input type="number" name="amount" min={1} step={1} required /></Field><Field label="For" required wide><input name="title" required maxLength={100} placeholder="Old dues, books, uniform, fine" /></Field></div>
+          </ActionForm></section>
+      </div>
+      <section className="panel scroll"><h2>Fees and charges</h2>{lines.length === 0 ? <p className="muted">Nothing charged yet.</p> :
+        <table><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th><span className="muted">Waive</span></th></tr></thead><tbody>
+          {[...lines].reverse().map((l) => <tr key={l.id} className={l.waived ? "off" : ""}><td>{showDate(l.due_date)}</td><td>{l.student_name}</td><td>{l.title}{l.concession > 0 && <span className="muted"> ({rs(l.concession)} concession)</span>}</td><td className="num">{rs(l.amount)}</td><td className="num">{l.remaining ? rs(l.remaining) : l.waived ? "Waived" : "Paid"}</td>
+            <td className="act"><ActionForm className="inline" quiet action={setWaived.bind(null, l.id)} submit={l.waived ? "Restore" : "Waive"} confirm={l.waived ? undefined : `Waive ${l.title} for ${l.student_name}?`}><input type="hidden" name="waive" value={l.waived ? "no" : "yes"} /></ActionForm></td></tr>)}
+        </tbody></table>}</section>
+      <section className="panel scroll"><h2>Receipts</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
+        <table><thead><tr><th>Receipt</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>
+          {payments.map((p) => <tr key={p.id}><td><Link href={`/receipts/${p.id}`}>{receiptNo(p.id)}</Link></td><td>{showDate(p.paid_on)}</td><td>{p.method}</td><td>{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td></tr>)}
+        </tbody></table>}</section>
+    </>
+  );
+}
