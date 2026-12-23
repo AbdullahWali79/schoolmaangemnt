@@ -22,7 +22,7 @@ export default async function Fees() {
       <section className="panel"><h2>Add monthly fee to all students</h2>
         {unset.length > 0 && <p className="error">No monthly fee set for {unset.map((c) => c.name).join(", ")}. <Link href="/settings">Set class fees</Link></p>}
         <ActionForm action={addMonthlyFees} submit="Add this month's fee"><div className="grid"><Field label="Month" required><input type="month" name="month" required defaultValue={today().slice(0, 7)} /></Field></div>
-          <p className="muted">Safe to press again. Students who already have this month&apos;s fee are skipped.</p></ActionForm></section>
+          <p className="muted">Yearly charge installments for the month are added too. Safe to press again. Students who already have this month&apos;s fee are skipped.</p></ActionForm></section>
       <section className="panel scroll"><h2>Families with dues <span className="muted">{due.length} families, {rs(due.reduce((n, f) => n + f.balance, 0))}</span></h2>
         <table><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th><th className="num">Due</th></tr></thead><tbody>
           {due.map((f) => <tr key={f.id}><td><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td>{f.father_name}</td><td>{f.children}</td><td>{f.father_phone}</td><td className="num">{rs(f.balance)}</td></tr>)}

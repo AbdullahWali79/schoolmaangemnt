@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
-import { billMonth, billNewStudents, billYear } from "@/lib/billing";
+import { billInstallments, billMonth, billNewStudents, billYear, rebillPlans } from "@/lib/billing";
 import { brokenUnique, one, rows, transaction, type Db } from "@/lib/db";
 import { monthName, today } from "@/lib/format";
 import { hashPassword, verifyPassword } from "@/lib/password.mjs";
@@ -201,9 +201,9 @@ export async function addMonthlyFees(form: FormData): Promise<Result> {
   await requireAdmin();
   const parsed = s.month.safeParse(form.get("month"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
-  const added = await transaction((db) => billMonth(db, parsed.data));
+  const [added, parts] = await transaction(async (db) => [await billMonth(db, parsed.data), await billInstallments(db, parsed.data)]);
   refresh();
-  return { ok: added ? `${monthName(parsed.data)}: fee added for ${added} students.` : `${monthName(parsed.data)}: nothing new to add. Everyone is already billed, or class fees are not set.` };
+  return { ok: added || parts ? `${monthName(parsed.data)}: fee added for ${added} students${parts ? `, with ${parts} yearly installments` : ""}.` : `${monthName(parsed.data)}: nothing new to add. Everyone is already billed, or class fees are not set.` };
 }
 
 const paymentSchema = z.object({
@@ -271,11 +271,16 @@ export async function addOtherCharge(familyId: number, form: FormData): Promise<
 
 /* ---------- yearly charges ---------- */
 
+const installments = z.coerce.number("Choose the number of months").int().min(1, "Choose at least 1 month").max(12, "Choose at most 12 months");
+const splits = (v: { amount: number; installments: number }) => v.amount >= v.installments;
+const tooSmall = "The amount is too small for that many months";
+
 const yearlySchema = z.object({
   session: s.session,
   title: z.string().trim().min(1, "Write the name of the charge").max(80, "Name is too long"),
   amount: s.rupees.refine((n) => n > 0, "Enter an amount"),
   due_date: s.isoDate,
+  installments,
 });
 
 export async function addYearlyCharge(form: FormData): Promise<Result> {
@@ -285,10 +290,11 @@ export async function addYearlyCharge(form: FormData): Promise<Result> {
   const classes = z.array(s.id).min(1, "Choose at least one class").safeParse(form.getAll("class_id"));
   if (!classes.success) return { error: "Choose at least one class" };
   const y = parsed.data;
+  if (!splits(y)) return { error: tooSmall };
   try {
     await rows(
-      `INSERT INTO yearly_charges (session, title, class_id, amount, due_date)
-       SELECT $1, $2, id, $3, $4 FROM classes WHERE id = ANY($5)`, [y.session, y.title, y.amount, y.due_date, classes.data]);
+      `INSERT INTO yearly_charges (session, title, class_id, amount, due_date, installments)
+       SELECT $1, $2, id, $3, $4, $6 FROM classes WHERE id = ANY($5)`, [y.session, y.title, y.amount, y.due_date, classes.data, y.installments]);
   } catch (error) {
     if (brokenUnique(error)) return { error: `"${y.title}" is already set for one of these classes in ${y.session}.` };
     throw error;
@@ -300,8 +306,8 @@ export async function addYearlyCharge(form: FormData): Promise<Result> {
 export async function removeYearlyCharge(id: number): Promise<Result> {
   await requireAdmin();
   const gone = await rows(
-    `DELETE FROM yearly_charges y WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM charges WHERE yearly_charge_id = y.id) RETURNING id`, [s.id.parse(id)]);
-  if (gone.length === 0) return { error: "Already on student accounts, so it cannot be removed. Waive it per student instead." };
+    `DELETE FROM yearly_charges y WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM yearly_plans WHERE yearly_charge_id = y.id) RETURNING id`, [s.id.parse(id)]);
+  if (gone.length === 0) return { error: "Already on student accounts, so it cannot be removed. Change it, or waive it per student instead." };
   refresh();
   return {};
 }
@@ -310,9 +316,48 @@ export async function applyYearlyCharges(form: FormData): Promise<Result> {
   await requireAdmin();
   const parsed = s.session.safeParse(form.get("session"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
-  const added = await transaction((db: Db) => billYear(db, parsed.data));
+  const added = await transaction((db: Db) => billYear(db, parsed.data, today().slice(0, 7)));
   refresh();
-  return { ok: added ? `${added} charges added to student accounts.` : "Nothing new to add. Everyone is already billed." };
+  return { ok: added ? `${added} yearly charges added. Installments due by this month are on accounts now; the rest come with each monthly fee.` : "Nothing new to add. Everyone is already billed." };
+}
+
+const planSchema = z.object({ amount: s.rupees.refine((n) => n > 0, "Enter an amount"), installments, due_date: s.isoDate })
+  .refine(splits, tooSmall);
+
+/** Changes the yearly charge of a class (or every class with that charge) and of its students, except those changed by hand. */
+export async function saveYearlyCharge(id: number, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const parsed = planSchema.safeParse(fields(form));
+  if (!parsed.success) return { error: s.firstError(parsed.error) };
+  const y = parsed.data;
+  const changed = await transaction(async (db) => {
+    const charges = (await db.query(
+      `UPDATE yearly_charges y SET amount = $2, installments = $3, due_date = $4 FROM yearly_charges one
+       WHERE one.id = $1 AND (y.id = one.id OR ($5 AND y.session = one.session AND y.title = one.title)) RETURNING y.id`,
+      [s.id.parse(id), y.amount, y.installments, y.due_date, form.get("all") === "yes"])).rows.map((r) => r.id);
+    const plans = (await db.query(
+      `UPDATE yearly_plans p SET total = $2, installments = $3, start_date = GREATEST($4::date, st.admission_date)
+       FROM students st WHERE st.id = p.student_id AND NOT p.custom AND p.yearly_charge_id = ANY($1) RETURNING p.id`,
+      [charges, y.amount, y.installments, y.due_date])).rows.map((r) => r.id);
+    if (plans.length) await rebillPlans(db, plans, today().slice(0, 7));
+    return plans.length;
+  });
+  refresh();
+  return { ok: `Saved. ${changed} students updated.` };
+}
+
+/** Changes the yearly charge of one student only. */
+export async function savePlan(id: number, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const parsed = planSchema.safeParse(fields(form));
+  if (!parsed.success) return { error: s.firstError(parsed.error) };
+  const p = parsed.data, planId = s.id.parse(id);
+  await transaction(async (db) => {
+    await db.query("UPDATE yearly_plans SET total = $2, installments = $3, start_date = $4, custom = true WHERE id = $1", [planId, p.amount, p.installments, p.due_date]);
+    await rebillPlans(db, [planId], today().slice(0, 7));
+  });
+  refresh();
+  return { ok: "Saved for this child." };
 }
 
 /* ---------- class fees ---------- */

@@ -14,6 +14,7 @@ School office app: admissions, family-linked fees and yearly charges. Next.js wi
 - Every student belongs to a family, identified by the father's CNIC.
 - Charges are per child. Payments are per family and clear the oldest dues first; anything extra is advance.
 - The same monthly fee or yearly charge is never added twice to a student, even if it was waived.
+- Yearly charges can be spread over 1 to 12 months. Each installment is added with that month's fee. The office can change the total or months for a class or for one child.
 - The school year runs April to March.
 
 ## Deploy to Cloudflare

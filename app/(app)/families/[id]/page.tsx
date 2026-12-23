@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addOtherCharge, receivePayment, setWaived } from "@/app/actions";
+import { addOtherCharge, receivePayment, savePlan, setWaived } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
+import { InstallmentFields } from "@/components/installment-fields";
 import { requireAdmin } from "@/lib/auth";
 import { familyLedger, toId } from "@/lib/family";
 import { familyNo, receiptNo, rs, showDate, today } from "@/lib/format";
@@ -12,7 +13,7 @@ export default async function Family({ params }: { params: Promise<{ id: string 
   await requireAdmin();
   const data = await familyLedger(toId((await params).id));
   if (!data) notFound();
-  const { family: f, children, lines, payments, due, advance } = data;
+  const { family: f, children, lines, payments, plans, due, advance } = data;
   // A fresh key after each payment or charge; remounting the forms with it also clears them.
   const payKey = randomUUID(), chargeKey = randomUUID();
   const childDue = (id: number) => lines.filter((l) => l.student_id === id).reduce((sum, l) => sum + l.remaining, 0);
@@ -42,6 +43,13 @@ export default async function Family({ params }: { params: Promise<{ id: string 
               <Field label="Amount (Rs)" required><input type="number" name="amount" min={1} step={1} required /></Field><Field label="For" required wide><input name="title" required maxLength={100} placeholder="Old dues, books, uniform, fine" /></Field></div>
           </ActionForm></section>
       </div>
+      {plans.length > 0 && <section className="panel scroll"><h2>Yearly charges</h2>
+        <table><thead><tr><th>Child</th><th>Charge</th><th className="num">Total</th><th>Paid over</th><th className="num">Still to be added</th><th /></tr></thead><tbody>
+          {plans.map((p) => <tr key={p.id}><td>{p.student_name}</td><td>{p.title} {p.session}</td><td className="num">{rs(p.total)}{p.total !== p.class_amount && <p className="muted">class: {rs(p.class_amount)}</p>}</td>
+            <td>{p.installments === 1 ? "At once" : `${p.installments} months from ${showDate(p.start_date)}`}</td><td className="num">{rs(p.total - p.billed)}</td>
+            <td className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child">
+              <div className="grid"><InstallmentFields label="Total (Rs)" amount={p.total} months={p.installments} date={p.start_date} /></div></ActionForm></details></td></tr>)}
+        </tbody></table><p className="muted">Each installment is added together with that month&apos;s fee. A change here is for this child only.</p></section>}
       <section className="panel scroll"><h2>Fees and charges</h2>{lines.length === 0 ? <p className="muted">Nothing charged yet.</p> :
         <table><thead><tr><th>Due date</th><th>Child</th><th>Charge</th><th className="num">Amount</th><th className="num">Unpaid</th><th><span className="muted">Waive</span></th></tr></thead><tbody>
           {[...lines].reverse().map((l) => <tr key={l.id} className={l.waived ? "off" : ""}><td>{showDate(l.due_date)}</td><td>{l.student_name}</td><td>{l.title}{l.concession > 0 && <span className="muted"> ({rs(l.concession)} concession)</span>}</td><td className="num">{rs(l.amount)}</td><td className="num">{l.remaining ? rs(l.remaining) : l.waived ? "Waived" : "Paid"}</td>
