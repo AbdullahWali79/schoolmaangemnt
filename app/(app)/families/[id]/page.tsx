@@ -5,6 +5,7 @@ import { addOtherCharge, receivePayment, savePlan, setWaived } from "@/app/actio
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
 import { InstallmentFields } from "@/components/installment-fields";
+import { DuesPhone } from "@/components/dues-phone";
 import { requireAdmin } from "@/lib/auth";
 import { familyLedger, toId } from "@/lib/family";
 import { familyNo, receiptNo, rs, showDate, today } from "@/lib/format";
@@ -21,7 +22,7 @@ export default async function Family({ params }: { params: Promise<{ id: string 
   const monthly = active.reduce((sum, c) => sum + Math.max(0, c.monthly_fee - c.monthly_concession), 0);
   return (
     <>
-      <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · {f.father_phone}</p><p>{f.address}</p></div>
+      <div className="head"><div><h1>{f.father_name}&apos;s family</h1><p className="muted">{familyNo(f.id)} · {f.father_cnic} · <DuesPhone family={f} childNames={active.map((c) => c.name).join(", ") || null} due={due} /></p><p>{f.address}</p></div>
         <div className="actions"><Link className="button" href={`/families/${f.id}/voucher`}>Fee voucher</Link><Link className="button secondary" href={`/admissions/new?family=${f.id}`}>Admit another child</Link><Link className="button secondary" href={`/families/${f.id}/edit`}>Edit</Link></div></div>
       <dl className="figures"><div><dt>Total due</dt><dd>{rs(due)}</dd></div><div><dt>Advance</dt><dd>{rs(advance)}</dd></div><div><dt>Monthly fee, all children</dt><dd>{rs(monthly)}</dd></div></dl>
       <section className="panel scroll"><h2>Children</h2><table><thead><tr><th>Name</th><th>Class</th><th className="num">Monthly fee</th><th className="num">Concession</th><th className="num">Due</th></tr></thead><tbody>

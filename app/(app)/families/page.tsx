@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DuesPhone } from "@/components/dues-phone";
 import { requireAdmin } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { phoneOrCnic } from "@/lib/family";
@@ -9,7 +10,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
   const q = String((await searchParams).q ?? "").trim().slice(0, 80);
   const number = q.match(/^(?:f-?)?0*(\d{1,9})$/i)?.[1];
   const families = await rows(
-    `SELECT f.id, f.father_name, f.father_cnic, f.father_phone, b.billed - b.paid AS balance,
+    `SELECT f.id, f.father_name, f.father_cnic, f.father_phone, f.whatsapp, b.billed - b.paid AS balance,
        (SELECT string_agg(s.name || ' (' || c.name || ')', ', ' ORDER BY c.sort_order DESC) FROM students s JOIN classes c ON c.id = s.class_id WHERE s.family_id = f.id AND s.status = 'active') AS children
      FROM families f JOIN family_balances b ON b.family_id = f.id
      WHERE $1 = '' OR strpos(lower(f.father_name), lower($1)) > 0 OR ($3 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $3) > 0 OR strpos(f.father_phone, $3) > 0)) OR f.id = $2
@@ -21,7 +22,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
       <form className="filter"><input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Father, child, CNIC, mobile or family no." /><button className="button">Search</button></form>
       <section className="panel scroll"><p className="muted">{families.length === 500 ? "First 500 families. Search to narrow the list." : `${families.length} families`}</p>
         <table><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th><th className="num">Balance</th></tr></thead><tbody>
-          {families.map((f) => <tr key={f.id}><td><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td>{f.father_name}<p className="muted">{f.father_cnic}</p></td><td>{f.children}</td><td>{f.father_phone}</td><td className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td></tr>)}
+          {families.map((f) => <tr key={f.id}><td><Link href={`/families/${f.id}`}>{familyNo(f.id)}</Link></td><td>{f.father_name}<p className="muted">{f.father_cnic}</p></td><td>{f.children}</td><td><DuesPhone family={f} childNames={f.children} due={f.balance} /></td><td className="num">{f.balance < 0 ? `${rs(-f.balance)} advance` : rs(f.balance)}</td></tr>)}
         </tbody></table></section>
     </>
   );
