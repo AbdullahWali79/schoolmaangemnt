@@ -11,7 +11,7 @@ export function duesMessage({ father, children, due }: { father: string; childre
     `محترم ${father} صاحب!`,
     children ? `آپ کے بچوں (${children}) کی فیس کے واجبات:` : "آپ کی فیس کے واجبات:",
     `*${rs(due)}*`,
-    "براہِ کرم جلد ادائیگی فرما دیں۔ اگر آپ ادا کر چکے ہیں تو اس پیغام کو نظر انداز کریں۔",
+    "براہِ کرم جلد ادائیگی فرما دیں۔",
     `شکریہ\n${SCHOOL}, ${CITY}`,
   ].join("\n\n");
 }
