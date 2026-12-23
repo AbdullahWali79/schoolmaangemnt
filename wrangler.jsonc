@@ -2,8 +2,6 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "schoolmaangemnt",
   "main": ".open-next/worker.js",
-  // Cloudflare only runs `npx wrangler deploy` after a push, so the build has to start from here.
-  "build": { "command": "npm run cf:build" },
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },

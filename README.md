@@ -18,7 +18,9 @@ School office app: admissions, family-linked fees and yearly charges. Next.js wi
 
 ## Deploy to Cloudflare
 
-Every push to `main` is built and deployed by Cloudflare (Worker `schoolmaangemnt`). Run `npm run db:migrate` first if there is a new migration.
+Live at https://schoolmaangemnt.sadafabdullahwali.workers.dev
+
+Every push to `main` is built and deployed by Cloudflare (Worker `schoolmaangemnt`). The build runs from the `postinstall` script there. Run `npm run db:migrate` first if there is a new migration. To deploy from this computer instead, run `npm run cf:deploy`.
 
 - `DATABASE_URL` must be set on the Worker as a **Secret** (Settings, Variables and Secrets). Plain text variables are erased by the next deploy.
 - `cf:build` removes the `.env` values that OpenNext copies into the bundle, so always build with it.
