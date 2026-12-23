@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { admit, findFamilies, type FamilyMatch } from "@/app/actions";
+import { keepDraft, OFFLINE, RELOAD, siteUpdated, takeDraft, UPDATED } from "@/lib/draft";
 import { familyNo, rs } from "@/lib/format";
 import { FamilyInputs, Field, StudentInputs, type ClassRow } from "./fields";
 
@@ -22,6 +23,24 @@ export function AdmissionForm({ classes, date, linked }: { classes: ClassRow[]; 
   const busy = useRef(false); // blocks a double click before React re-renders
   const [pending, start] = useTransition();
 
+  useEffect(() => {
+    const draft = takeDraft<{ family: Values; link?: FamilyMatch; children: Values[]; admissionDate: string; bill: typeof bill }>("admission");
+    if (!draft) return;
+    setFamily(draft.family);
+    setLink(draft.link);
+    setChildren(draft.children);
+    setAdmissionDate(draft.admissionDate);
+    setBill(draft.bill);
+    setError(UPDATED);
+  }, []);
+
+  /** After an update of the site the page is loaded again with everything typed so far. */
+  function failed(error: unknown, message: string) {
+    if (!siteUpdated(error)) return setError(message);
+    if (keepDraft("admission", { family, link, children, admissionDate, bill })) location.reload();
+    else setError(RELOAD);
+  }
+
   // A complete CNIC in the new-family form is looked up too, so a second record is never made by mistake.
   const cnic = (family.father_cnic ?? "").replace(/\D/g, "");
   const term = search.trim().length >= 3 ? search.trim() : cnic.length === 13 ? cnic : "";
@@ -33,8 +52,8 @@ export function AdmissionForm({ classes, date, linked }: { classes: ClassRow[]; 
       try {
         const matches = await findFamilies(term);
         if (current) setFound(matches);
-      } catch {
-        if (current) setError("Family search failed. Check your internet connection.");
+      } catch (e) {
+        if (current) failed(e, "Family search failed. Check your internet connection.");
       }
     }, 300);
     return () => { current = false; clearTimeout(timer); };
@@ -53,8 +72,8 @@ export function AdmissionForm({ classes, date, linked }: { classes: ClassRow[]; 
         const result = await admit({ familyId: link?.id ?? null, family, admission_date: admissionDate, children, bill });
         if (result.error) setError(result.error);
         else if (result.go) router.push(result.go);
-      } catch {
-        setError("Could not save. Check your internet connection and try again.");
+      } catch (e) {
+        failed(e, OFFLINE);
       } finally {
         busy.current = false;
       }
