@@ -18,9 +18,8 @@ School office app: admissions, family-linked fees and yearly charges. Next.js wi
 
 ## Deploy to Cloudflare
 
-Live at https://national-standard-school.abdullahwale.workers.dev
+Every push to `main` is built and deployed by Cloudflare (Worker `schoolmaangemnt`). Run `npm run db:migrate` first if there is a new migration.
 
-`npm run cf:deploy` builds and deploys. Run `npm run db:migrate` first if there is a new migration.
-
-- `DATABASE_URL` is a Worker secret (`npx wrangler secret put DATABASE_URL`). Always build with `cf:build` or `cf:deploy`: they remove the `.env` values that OpenNext copies into the bundle.
-- To test locally in the Workers runtime, put a Neon test branch's `DATABASE_URL` in `.dev.vars` and run `npm run cf:preview`.
+- `DATABASE_URL` must be set on the Worker as a **Secret** (Settings, Variables and Secrets). Plain text variables are erased by the next deploy.
+- `cf:build` removes the `.env` values that OpenNext copies into the bundle, so always build with it.
+- To test in the Workers runtime, put a Neon test branch's `DATABASE_URL` in `.dev.vars` and run `npm run cf:preview`.

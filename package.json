@@ -13,8 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "cf:build": "opennextjs-cloudflare build && node scripts/strip-env.mjs",
-    "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
-    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"
+    "cf:preview": "wrangler dev"
   },
   "dependencies": {
     "@neon/config": "^1.19.0",
