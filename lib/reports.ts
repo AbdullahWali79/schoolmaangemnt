@@ -1,5 +1,7 @@
 import "server-only";
 import { rows } from "./db";
+import { phoneOrCnic } from "./family";
+import type { FamilySlip } from "./slip-image";
 
 /**
  * One row per student with what was billed and what is still due. Same rule as lib/ledger.ts:
@@ -55,3 +57,20 @@ export const teacherClasses = (teacherId: number) => rows(
    FROM teacher_classes tc JOIN classes c ON c.id = tc.class_id
    LEFT JOIN students s ON s.class_id = tc.class_id AND s.status = 'active' AND (tc.section IS NULL OR s.section = tc.section)
    WHERE tc.teacher_id = $1 GROUP BY tc.id, c.id ORDER BY c.sort_order, tc.section NULLS FIRST, tc.subject`, [teacherId]);
+
+export const SLIP_LIMIT = 600;
+
+/** Families with every child and what each still owes. The class filter picks families, it never hides a brother or sister. */
+export const familySlips = ({ all, classId, q, familyId }: { all: boolean; classId: number; q: string; familyId: number }) => {
+  const number = q.match(/^(?:f-?)?0*(\d{1,9})$/i)?.[1];
+  return rows<FamilySlip>(
+    `SELECT fa.id, fa.father_name, COALESCE(fa.whatsapp, fa.father_phone) AS phone, sum(f.due)::int AS due,
+       json_agg(json_build_object('name', f.name || CASE WHEN f.status = 'left' THEN ' (left)' ELSE '' END,
+         'class_name', concat_ws(' ', c.name, f.section), 'due', f.due::int) ORDER BY c.sort_order DESC, f.id) AS students
+     FROM (${STUDENT_FEES}) f JOIN classes c ON c.id = f.class_id JOIN families fa ON fa.id = f.family_id
+     WHERE (f.status = 'active' OR f.due > 0) AND ($5 = 0 OR fa.id = $5)
+       AND ($3 = '' OR strpos(lower(fa.father_name), lower($3)) > 0 OR fa.id = $4 OR ($6 <> '' AND (strpos(replace(fa.father_cnic, '-', ''), $6) > 0 OR strpos(fa.father_phone, $6) > 0))
+         OR EXISTS (SELECT 1 FROM students k WHERE k.family_id = fa.id AND strpos(lower(k.name), lower($3)) > 0))
+     GROUP BY fa.id HAVING ($1 OR sum(f.due) > 0) AND ($2 = 0 OR bool_or(f.class_id = $2))
+     ORDER BY fa.father_name, fa.id LIMIT ${SLIP_LIMIT}`, [all, classId, q, number ? Number(number) : 0, familyId, phoneOrCnic(q)]);
+};

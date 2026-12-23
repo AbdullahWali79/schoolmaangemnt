@@ -20,7 +20,7 @@ export default async function Fees() {
   ]);
   return (
     <>
-      <div className="head"><h1>Fees</h1></div>
+      <div className="head"><h1>Fees</h1><Link className="button" href="/fees/slips">Print fee slips</Link></div>
       <section className="panel"><h2>Add monthly fee to all students</h2>
         {unset.length > 0 && <p className="error">No monthly fee set for {unset.map((c) => c.name).join(", ")}. <Link href="/settings">Set class fees</Link></p>}
         <ActionForm action={addMonthlyFees} submit="Add this month's fee"><div className="grid"><Field label="Month" required><input type="month" name="month" required defaultValue={today().slice(0, 7)} /></Field></div>

@@ -45,7 +45,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--board); }
 .secondary { background: var(--white); color: var(--board); margin-bottom: 1.25rem; } .secondary:hover { background: #e6eee9; }
 .actions .secondary { margin: 0; } .small { padding: .3rem .7rem; }
 .link-button { font: inherit; background: none; border: 0; padding: .2rem 0; color: var(--board); text-decoration: underline; cursor: pointer; }
-.filter { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; } .filter > * { flex: 1 1 180px; } .filter .button { flex: 0 0 auto; }
+.filter { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; } .filter > * { flex: 1 1 180px; } .filter .button { flex: 0 0 auto; margin-bottom: 0; }
 .inline .form-end { margin: 0; }
 
 .scroll { overflow-x: auto; }
@@ -120,4 +120,14 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
   .cards td:has(form), .cards td:has(details) { display: block; text-align: left; } .cards td:has(form)::before, .cards td:has(details)::before { content: none; }
   .cards summary { display: grid; place-items: center; min-height: 46px; border: 1px solid var(--board); border-radius: 4px; font-weight: 600; text-decoration: none; margin: .25rem 0; }
   td details[open] { min-width: 0; }
+}
+
+.slip-actions { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: 0 0 1rem; }
+.letter { position: relative; width: 100%; max-width: 8.5in; aspect-ratio: 8.5 / 11; background: var(--white); border: 1px solid var(--line); margin: 0 auto 1.25rem; }
+.letter button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; } .letter img { display: block; width: 100%; height: 100%; }
+.slip-view { width: min(620px, calc(100vw - 1.5rem)); border: 0; border-radius: 6px; padding: 1rem; } .slip-view::backdrop { background: rgb(0 0 0 / .55); }
+.slip-view img { display: block; width: 100%; margin-bottom: 1rem; } .slip-view .actions { display: flex; flex-wrap: wrap; gap: .6rem; } .slip-view .button { margin: 0; } .slip-view p { margin: .75rem 0 0; }
+@media print {
+  .letter { width: 8.5in; height: 10.99in; max-width: none; aspect-ratio: auto; border: 0; margin: 0; break-inside: avoid; break-after: page; } .letter:last-of-type { break-after: auto; }
+  main:has(.letter) { margin: 0; padding: 0; max-width: none; }
 }
