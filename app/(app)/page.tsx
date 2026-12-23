@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can } from "@/lib/access";
+import { can, canEdit } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { one, rows } from "@/lib/db";
 import { count, monthName, receiptNo, rs, showDate, today } from "@/lib/format";
@@ -23,7 +23,7 @@ export default async function Dashboard() {
   const cell = (c: { id: number }, n: number, fee: string) => n ? <Link href={fees ? `/reports/students?class=${c.id}&fee=${fee}` : `/admissions?class=${c.id}`}>{n}</Link> : <span className="muted">0</span>;
   return (
     <>
-      <div className="head"><h1>Dashboard</h1><div className="actions">{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}{fees && <Link className="button secondary" href="/fees">Receive fees</Link>}</div></div>
+      <div className="head"><h1>Dashboard</h1><div className="actions">{canEdit(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}{canEdit(user, "fees") && <Link className="button secondary" href="/fees">Receive fees</Link>}</div></div>
       <nav className="figures links" aria-label="Totals">
         {people && <Link href={fees ? "/reports/students" : "/admissions"}><span>Total students</span><strong>{total("students")}</strong><span>{count(total("boys"), "boy", "boys")}, {count(total("girls"), "girl", "girls")}</span></Link>}
         {fees && <><Link href="/reports/students?fee=pending"><span>Fees pending</span><strong>{rs(total("due"))}</strong><span>{count(total("pending"), "student", "students")}</span></Link>
@@ -32,7 +32,7 @@ export default async function Dashboard() {
         {teachers && <Link href="/teachers"><span>Teachers</span><strong>{staff.teachers}</strong><span>{staff.marked ? `${staff.absent} absent today` : "Attendance not marked today"}</span></Link>}
         {salaries && <Link href="/teachers/salaries"><span>Salaries due</span><strong>{rs(staff.due)}</strong><span>{count(staff.unpaid, "teacher", "teachers")}</span></Link>}
       </nav>
-      {fees && total("unbilled") > 0 && <p><Link href="/reports/students?fee=unbilled">{count(total("unbilled"), "student", "students")}</Link> with no fee added yet. <Link href="/fees">Add monthly fee</Link></p>}
+      {fees && total("unbilled") > 0 && <p><Link href="/reports/students?fee=unbilled">{count(total("unbilled"), "student", "students")}</Link> with no fee added yet. {canEdit(user, "fees") && <Link href="/fees">Add monthly fee</Link>}</p>}
       {people && <section className="panel scroll"><h2>Class by class</h2>
         <table className="tight"><thead><tr><th>Class</th><th className="num">Students</th>{fees && <><th className="num">Cleared</th><th className="num">Pending</th><th className="num">Pending amount</th></>}</tr></thead><tbody>
           {classes.map((c) => <tr key={c.id}><td>{c.name}</td><td className="num">{cell(c, c.students, "all")}</td>{fees && <><td className="num">{cell(c, c.paid, "paid")}</td><td className="num">{cell(c, c.pending, "pending")}</td><td className="num">{rs(c.due)}</td></>}</tr>)}

@@ -13,10 +13,10 @@ const refresh = () => revalidatePath("/", "layout");
 const person = z.object({
   name: s.text("Name"),
   email: z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a correct email")),
-  access: z.array(z.enum(ACCESS_KEYS)).min(1, "Choose at least one access"),
+  access: z.array(z.enum(ACCESS_KEYS.flatMap((k) => [k, `${k}:view` as const]))).min(1, "Choose at least one access"),
 });
 const password = z.string().min(8, "Password must have at least 8 characters").max(200, "Password is too long");
-const read = (form: FormData) => person.safeParse({ name: form.get("name"), email: form.get("email"), access: form.getAll("access") });
+const read = (form: FormData) => person.safeParse({ name: form.get("name"), email: form.get("email"), access: ACCESS_KEYS.map((k) => form.get(`access_${k}`)).filter(Boolean) });
 const TAKEN = "This email already has a login.";
 
 export async function addAdmin(form: FormData): Promise<Result> {

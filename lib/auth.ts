@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { can, isSuper, type Access } from "./access";
+import { can, canEdit, isSuper, type Access } from "./access";
 import { one, rows } from "./db";
 
 const COOKIE = "nss_session";
@@ -23,17 +23,24 @@ export const currentUser = cache(async (): Promise<User | undefined> => {
   );
 });
 
-/** Every page and every server action starts with one of these three. This one is for things open to every login. */
+/** Every page and every server action starts with one of these four. This one is for things open to every login. */
 export async function requireUser(): Promise<User> {
   const user = await currentUser();
   if (!user) redirect("/login");
   return user;
 }
 
-/** Any one of the given accesses is enough. */
+/** For viewing. Any one of the given accesses is enough. */
 export async function requireAccess(...any: [Access, ...Access[]]): Promise<User> {
   const user = await requireUser();
   if (!can(user, ...any)) redirect("/no-access");
+  return user;
+}
+
+/** For every change, and for pages that are only a form. */
+export async function requireEdit(area: Access): Promise<User> {
+  const user = await requireUser();
+  if (!canEdit(user, area)) redirect("/no-access");
   return user;
 }
 

@@ -37,8 +37,10 @@ const inputs = (form: HTMLFormElement) => [...form.elements].filter((e): e is In
 export const readFields = (form: HTMLFormElement): FieldDraft => inputs(form).map((e) => [e.name, e.value, e instanceof HTMLInputElement && e.checked]);
 
 export async function fillFields(form: HTMLFormElement, draft: FieldDraft) {
+  const seen: Record<string, number> = {};
   for (const [name, value, checked] of draft) {
-    const e = inputs(form).find((x) => x.name === name);
+    const nth = (seen[name] = (seen[name] ?? -1) + 1); // checkboxes can share one name
+    const e = inputs(form).filter((x) => x.name === name)[nth];
     if (!e) continue;
     if (e instanceof HTMLInputElement && e.type === "checkbox") { if (e.checked !== checked) e.click(); continue; }
     // The browser's own setter, so React notices the change too.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can } from "@/lib/access";
+import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { phoneOrCnic, toId } from "@/lib/family";
@@ -26,7 +26,7 @@ export default async function Students({ searchParams }: { searchParams: Search 
   ]);
   return (
     <>
-      <div className="head"><h1>Students{section && `, section ${section}`}</h1>{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
+      <div className="head"><h1>Students{section && `, section ${section}`}</h1>{canEdit(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
       <form className="filter">
         <input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Name, father, mobile or admission no." />
         <select name="class" defaultValue={classId || ""} aria-label="Class"><option value="">All classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setStudentStatus } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
-import { can } from "@/lib/access";
+import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { admissionNo, familyNo, rs, showDate } from "@/lib/format";
@@ -21,13 +21,13 @@ export default async function Student({ params }: { params: Promise<{ id: string
   return (
     <>
       <div className="head"><div><h1>{s.name}</h1><p className="muted">{admissionNo(s.id)} · {s.status === "left" ? "Left school" : s.class_name}</p></div>
-        <div className="actions"><Link className="button" href={`/families/${s.family_id}`}>{fees ? "Family fees" : "Family"}</Link><Link className="button secondary" href={`/students/${s.id}/print`}>Print form</Link>{can(user, "students") && <Link className="button secondary" href={`/students/${s.id}/edit`}>Edit</Link>}</div></div>
+        <div className="actions"><Link className="button" href={`/families/${s.family_id}`}>{fees ? "Family fees" : "Family"}</Link><Link className="button secondary" href={`/students/${s.id}/print`}>Print form</Link>{canEdit(user, "students") && <Link className="button secondary" href={`/students/${s.id}/edit`}>Edit</Link>}</div></div>
       <section className="panel"><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
       <section className="panel"><h2>Family <Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></h2>
         <p>Father: {s.father_name} · {s.father_cnic} · {s.father_phone}</p><p>{s.address}</p>
         <p>Brothers and sisters here: {siblings.length === 0 ? "none" : siblings.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/students/${x.id}`}>{x.name}</Link> ({x.class_name})</span>)}</p>
       </section>
-      {can(user, "students") && <ActionForm action={setStudentStatus.bind(null, s.id)} quiet submit={s.status === "left" ? "Make active again" : "Mark as left school"} confirm={s.status === "left" ? undefined : `Mark ${s.name} as left? Unpaid dues stay on the family account.`}>
+      {canEdit(user, "students") && <ActionForm action={setStudentStatus.bind(null, s.id)} quiet submit={s.status === "left" ? "Make active again" : "Mark as left school"} confirm={s.status === "left" ? undefined : `Mark ${s.name} as left? Unpaid dues stay on the family account.`}>
         <input type="hidden" name="status" value={s.status === "left" ? "active" : "left"} />
       </ActionForm>}
     </>

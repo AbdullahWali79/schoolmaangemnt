@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Result } from "@/app/actions";
-import { can } from "@/lib/access";
-import { requireAccess } from "@/lib/auth";
+import { canEdit } from "@/lib/access";
+import { requireEdit } from "@/lib/auth";
 import { brokenLink, brokenUnique, one, rows, transaction } from "@/lib/db";
 import { count, monthName, today } from "@/lib/format";
 import * as s from "@/lib/schemas";
@@ -18,7 +18,7 @@ const className = s.text("Class name", 40);
 const sectionName = s.text("Section name", 20).transform((v) => v.toUpperCase());
 
 export async function addClass(form: FormData): Promise<Result> {
-  await requireAccess("classes");
+  await requireEdit("classes");
   const parsed = z.object({ name: className, after: z.coerce.number().int().min(0), monthly_fee: s.rupees, admission_fee: s.rupees }).safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const c = parsed.data;
@@ -39,7 +39,7 @@ export async function addClass(form: FormData): Promise<Result> {
 }
 
 export async function renameClass(id: number, form: FormData): Promise<Result> {
-  await requireAccess("classes");
+  await requireEdit("classes");
   const parsed = className.safeParse(form.get("name"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
@@ -53,7 +53,7 @@ export async function renameClass(id: number, form: FormData): Promise<Result> {
 }
 
 export async function deleteClass(id: number): Promise<Result> {
-  await requireAccess("classes");
+  await requireEdit("classes");
   try {
     await rows("DELETE FROM classes WHERE id = $1", [s.id.parse(id)]);
   } catch (error) {
@@ -65,7 +65,7 @@ export async function deleteClass(id: number): Promise<Result> {
 }
 
 export async function addSection(classId: number, form: FormData): Promise<Result> {
-  await requireAccess("classes");
+  await requireEdit("classes");
   const parsed = sectionName.safeParse(form.get("name"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
@@ -79,7 +79,7 @@ export async function addSection(classId: number, form: FormData): Promise<Resul
 }
 
 export async function deleteSection(id: number): Promise<Result> {
-  await requireAccess("classes");
+  await requireEdit("classes");
   try {
     await rows("DELETE FROM sections WHERE id = $1", [s.id.parse(id)]);
   } catch (error) {
@@ -106,11 +106,11 @@ const teacherSchema = z.object({
 const KEYS = ["name", "father_name", "cnic", "phone", "designation", "qualification", "address", "joining_date", "monthly_salary"] as const;
 
 export async function saveTeacher(id: number | null, form: FormData): Promise<Result> {
-  const user = await requireAccess("teachers");
-  const parsed = teacherSchema.safeParse(can(user, "salaries") ? fields(form) : { ...fields(form), monthly_salary: 0 });
+  const user = await requireEdit("teachers");
+  const parsed = teacherSchema.safeParse(canEdit(user, "salaries") ? fields(form) : { ...fields(form), monthly_salary: 0 });
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   // Without salaries access the pay is left as it is.
-  const keys = KEYS.filter((k) => k !== "monthly_salary" || id === null || can(user, "salaries"));
+  const keys = KEYS.filter((k) => k !== "monthly_salary" || id === null || canEdit(user, "salaries"));
   const values = keys.map((k) => parsed.data[k]);
   try {
     const row = id === null
@@ -125,7 +125,7 @@ export async function saveTeacher(id: number | null, form: FormData): Promise<Re
 }
 
 export async function setTeacherStatus(id: number, form: FormData): Promise<Result> {
-  await requireAccess("teachers");
+  await requireEdit("teachers");
   const left = form.get("status") === "left";
   await transaction(async (db) => {
     await db.query("UPDATE teachers SET status = $2, left_on = $3 WHERE id = $1", [s.id.parse(id), left ? "left" : "active", left ? today() : null]);
@@ -143,7 +143,7 @@ const assignSchema = z.object({
 });
 
 export async function assignClass(teacherId: number, form: FormData): Promise<Result> {
-  await requireAccess("teachers");
+  await requireEdit("teachers");
   const parsed = assignSchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const a = parsed.data;
@@ -162,7 +162,7 @@ export async function assignClass(teacherId: number, form: FormData): Promise<Re
 }
 
 export async function unassignClass(id: number): Promise<Result> {
-  await requireAccess("teachers");
+  await requireEdit("teachers");
   await rows("DELETE FROM teacher_classes WHERE id = $1", [s.id.parse(id)]);
   refresh();
   return {};
@@ -173,7 +173,7 @@ export async function unassignClass(id: number): Promise<Result> {
 const statusSchema = z.enum(["Present", "Absent", "Leave", "Half day"]);
 
 export async function saveAttendance(day: string, form: FormData): Promise<Result> {
-  await requireAccess("teachers");
+  await requireEdit("teachers");
   const date = s.isoDate.safeParse(day);
   if (!date.success || date.data > today()) return { error: "Choose today or an earlier date." };
   const ids: number[] = [], marks: string[] = [];
@@ -192,7 +192,7 @@ export async function saveAttendance(day: string, form: FormData): Promise<Resul
 /* ---------- salaries ---------- */
 
 export async function addSalaries(form: FormData): Promise<Result> {
-  await requireAccess("salaries");
+  await requireEdit("salaries");
   const parsed = s.month.safeParse(form.get("month"));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const added = await rows(
@@ -204,7 +204,7 @@ export async function addSalaries(form: FormData): Promise<Result> {
 }
 
 export async function saveSalary(id: number, form: FormData): Promise<Result> {
-  await requireAccess("salaries");
+  await requireEdit("salaries");
   const parsed = z.object({ base: s.rupees, bonus: s.rupees, deduction: s.rupees, note: s.optional() }).safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const v = parsed.data;
@@ -215,7 +215,7 @@ export async function saveSalary(id: number, form: FormData): Promise<Result> {
 }
 
 export async function deleteSalary(id: number): Promise<Result> {
-  await requireAccess("salaries");
+  await requireEdit("salaries");
   await rows("DELETE FROM salaries WHERE id = $1", [s.id.parse(id)]);
   refresh();
   return {};
@@ -231,7 +231,7 @@ const paySchema = z.object({
 
 /** Records money given to a teacher. More than is owed counts as an advance. */
 export async function paySalary(teacherId: number, form: FormData): Promise<Result> {
-  const user = await requireAccess("salaries");
+  const user = await requireEdit("salaries");
   const parsed = paySchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const p = parsed.data;
@@ -245,7 +245,7 @@ export async function paySalary(teacherId: number, form: FormData): Promise<Resu
 }
 
 export async function cancelSalaryPayment(id: number, form: FormData): Promise<Result> {
-  await requireAccess("salaries");
+  await requireEdit("salaries");
   const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
   if (!reason) return { error: "Write why this payment is being cancelled." };
   await rows("UPDATE salary_payments SET cancelled_at = now(), cancel_reason = $2 WHERE id = $1 AND cancelled_at IS NULL", [s.id.parse(id), reason]);

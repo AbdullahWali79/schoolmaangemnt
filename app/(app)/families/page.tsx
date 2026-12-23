@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DuesPhone } from "@/components/dues-phone";
-import { can } from "@/lib/access";
+import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { phoneOrCnic } from "@/lib/family";
@@ -20,7 +20,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
      ORDER BY f.father_name LIMIT 500`, [q, number ? Number(number) : 0, phoneOrCnic(q)]);
   return (
     <>
-      <div className="head"><h1>Families</h1>{can(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
+      <div className="head"><h1>Families</h1>{canEdit(user, "students") && <Link className="button" href="/admissions/new">New admission</Link>}</div>
       <form className="filter"><input type="search" name="q" defaultValue={q} aria-label="Search" placeholder="Father, child, CNIC, mobile or family no." /><button className="button">Search</button></form>
       <section className="panel scroll"><p className="muted">{families.length === 500 ? "First 500 families. Search to narrow the list." : `${families.length} families`}</p>
         <table className="cards"><thead><tr><th>Family</th><th>Father</th><th>Children</th><th>Mobile</th>{fees && <th className="num">Balance</th>}</tr></thead><tbody>

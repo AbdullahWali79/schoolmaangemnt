@@ -133,4 +133,4 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
   main:has(.letter) { margin: 0; padding: 0; max-width: none; }
 }
 .access { border: 0; padding: 0; margin: 1rem 0; display: grid; gap: .35rem; } .access legend { font-weight: 600; padding: 0; margin-bottom: .35rem; }
-.access label { display: flex; gap: .7rem; align-items: center; min-height: 44px; } .access input { flex: none; } .access small { display: block; font-size: .9rem; }
+.access label { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); } .access label > span { flex: 1 1 260px; } .access select { width: auto; flex: 0 0 170px; } .access small { display: block; font-size: .9rem; }

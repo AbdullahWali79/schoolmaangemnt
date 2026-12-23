@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { ClassSection } from "@/components/class-section";
 import { Field } from "@/components/fields";
 import { PaySalaryForm } from "@/components/pay-form";
-import { can } from "@/lib/access";
+import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 import { one, rows } from "@/lib/db";
@@ -27,14 +27,14 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
           FROM teacher_attendance WHERE teacher_id = $1 GROUP BY 1 ORDER BY 1 DESC LIMIT 12`, [id]),
   ]);
   if (!t) notFound();
-  const pay = can(user, "salaries"), staff = can(user, "teachers"), people = can(user, "students", "fees");
+  const pay = can(user, "salaries"), staff = canEdit(user, "teachers"), changePay = canEdit(user, "salaries"), people = can(user, "students", "fees");
   const left = t.status === "left";
   const facts = [["CNIC", t.cnic], ["Father or husband", t.father_name], ["Qualification", t.qualification], ["Joined", showDate(t.joining_date)], ["Left on", showDate(t.left_on)], ["Address", t.address]];
   const students = (c: any) => `/admissions?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
   return (
     <>
       <div className="head"><div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} <a href={`tel:${t.phone}`}>{t.phone}</a></p></div>
-        {staff && <div className="actions"><Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link><Link className="button secondary" href="/teachers/attendance">Attendance</Link></div>}</div>
+        <div className="actions">{staff && <Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link>}{can(user, "teachers") && <Link className="button secondary" href="/teachers/attendance">Attendance</Link>}</div></div>
       <dl className="figures">{pay && <><div><dt>Monthly salary</dt><dd>{rs(t.monthly_salary)}</dd></div><div><dt>{t.balance < 0 ? "Advance taken" : "Salary due"}</dt><dd>{rs(Math.abs(t.balance))}</dd></div></>}<div><dt>Classes</dt><dd>{new Set(mine.map((c) => c.class_id)).size}</dd></div></dl>
       <section className="panel scroll"><h2>Classes</h2>{mine.length === 0 ? <p className="muted">No class assigned yet.</p> :
         <table className="cards"><thead><tr><th>Class</th><th>Subject</th><th>Role</th><th className="num">Students</th>{staff && <th>Change</th>}</tr></thead><tbody>
@@ -45,15 +45,15 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
           <ClassSection classes={classes} classInput={{ name: "class_id" }} sectionInput={{ name: "section" }} wholeClass="Whole class" />
           <Field label="Subject" urdu="مضمون"><input name="subject" maxLength={60} placeholder="Leave empty for all subjects" /></Field></div>
           <div className="checks"><label><input type="checkbox" name="incharge" value="yes" /> Class incharge</label></div></ActionForm></details>}</section>
-      {pay && <><section className="panel"><h2>Pay salary or advance</h2><PaySalaryForm teacherId={t.id} due={t.balance} /></section>
-      <section className="panel scroll"><h2>Salary by month</h2>{salaries.length === 0 ? <p className="muted">None yet. <Link href="/teachers/salaries">Add this month&apos;s salary</Link></p> :
-        <table className="cards"><thead><tr><th>Month</th><th className="num">Absent</th><th className="num">Salary</th><th className="num">Bonus</th><th className="num">Deduction</th><th className="num">Net</th><th>Note</th><th>Change</th></tr></thead><tbody>
+      {pay && <>{changePay && <section className="panel"><h2>Pay salary or advance</h2><PaySalaryForm teacherId={t.id} due={t.balance} /></section>}
+      <section className="panel scroll"><h2>Salary by month</h2>{salaries.length === 0 ? <p className="muted">None yet. {changePay && <Link href="/teachers/salaries">Add this month&apos;s salary</Link>}</p> :
+        <table className="cards"><thead><tr><th>Month</th><th className="num">Absent</th><th className="num">Salary</th><th className="num">Bonus</th><th className="num">Deduction</th><th className="num">Net</th><th>Note</th>{changePay && <th>Change</th>}</tr></thead><tbody>
           {salaries.map((s) => <tr key={s.id}><td data-label="Month">{monthName(s.month)}</td><td data-label="Absent" className="num">{s.absent}</td><td data-label="Salary" className="num">{rs(s.base)}</td><td data-label="Bonus" className="num">{rs(s.bonus)}</td><td data-label="Deduction" className="num">{rs(s.deduction)}</td><td data-label="Net" className="num">{rs(s.net)}</td><td data-label="Note">{s.note}</td>
-            <td data-label="Change" className="act"><details><summary>Change</summary><ActionForm key={`${s.base}-${s.bonus}-${s.deduction}`} action={saveSalary.bind(null, s.id)} submit="Save salary"><div className="grid">
+            {changePay && <td data-label="Change" className="act"><details><summary>Change</summary><ActionForm key={`${s.base}-${s.bonus}-${s.deduction}`} action={saveSalary.bind(null, s.id)} submit="Save salary"><div className="grid">
               <Field label="Salary (Rs)" required><input type="number" name="base" min={0} step={1} required defaultValue={s.base} /></Field><Field label="Bonus (Rs)" required><input type="number" name="bonus" min={0} step={1} required defaultValue={s.bonus} /></Field>
               <Field label="Deduction (Rs)" required><input type="number" name="deduction" min={0} step={1} required defaultValue={s.deduction} /></Field><Field label="Note"><input name="note" maxLength={200} defaultValue={s.note ?? ""} /></Field></div>
               {s.absent > 0 && <p className="muted">{s.absent} absent. One day is about {rs(Math.round(s.base / 30))}.</p>}</ActionForm>
-              <ActionForm quiet submit="Delete this month" confirm={`Delete the ${monthName(s.month)} salary? Money already paid stays as an advance.`} action={deleteSalary.bind(null, s.id)} /></details></td></tr>)}
+              <ActionForm quiet submit="Delete this month" confirm={`Delete the ${monthName(s.month)} salary? Money already paid stays as an advance.`} action={deleteSalary.bind(null, s.id)} /></details></td>}</tr>)}
         </tbody></table>}</section>
       <section className="panel scroll"><h2>Payments</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
         <table className="cards"><thead><tr><th>Slip</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>

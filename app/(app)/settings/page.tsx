@@ -2,13 +2,13 @@ import Link from "next/link";
 import { changePassword, saveClassFees } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/fields";
-import { can, isSuper } from "@/lib/access";
+import { canEdit, isSuper } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 
 export default async function Settings() {
   const user = await requireUser();
-  const classes = can(user, "classes") ? await getClasses() : undefined;
+  const classes = canEdit(user, "classes") ? await getClasses() : undefined;
   return (
     <>
       <div className="head"><h1>Settings</h1></div>

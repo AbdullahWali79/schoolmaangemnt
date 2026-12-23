@@ -11,5 +11,8 @@ export const ACCESS_KEYS = Object.keys(ACCESS) as Access[];
 type Who = { role: string; access: string[] };
 export const isSuper = (user: Who) => user.role === "superadmin";
 
-/** True when the user has any one of these. The superadmin always has all of them. */
-export const can = (user: Who, ...any: Access[]) => isSuper(user) || any.some((a) => user.access.includes(a));
+/** True when the user may at least view any one of these. "fees" is view and edit, "fees:view" is view only. */
+export const can = (user: Who, ...any: Access[]) => isSuper(user) || any.some((a) => user.access.includes(a) || user.access.includes(`${a}:view`));
+
+/** True when the user may change things there. */
+export const canEdit = (user: Who, area: Access) => isSuper(user) || user.access.includes(area);
