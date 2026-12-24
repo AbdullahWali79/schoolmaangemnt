@@ -17,7 +17,7 @@ export default async function Voucher({ params }: { params: Promise<{ id: string
       {["School copy", "Parent copy"].map((copy) => (
         <article className="sheet" key={copy}>
           <header><div><h1>{SCHOOL}</h1><p>{CITY}</p></div><div><strong>Fee voucher</strong><p>{copy}</p></div></header>
-          <p>{familyNo(f.id)} · Father: <strong>{f.father_name}</strong> · {f.father_phone}</p><p>Date: {showDate(today())}</p>
+          <p>{familyNo(f.id)} · Father: <strong>{f.father_name}</strong> · {f.whatsapp ?? f.father_phone}</p><p>Date: {showDate(today())}</p>
           <table><thead><tr><th>Child</th><th>Charge</th><th>Due date</th><th className="num">Unpaid</th></tr></thead><tbody>
             {[...groups.values()].flatMap((items) => items.map((l, i) => <tr key={l.id}><td>{i === 0 && <><strong>{l.student_name}</strong><br />{l.class_name}</>}</td><td>{l.title}</td><td>{showDate(l.due_date)}</td><td className="num">{rs(l.remaining)}</td></tr>))}
             <tr className="total"><td colSpan={3}>Total for {groups.size} {groups.size === 1 ? "child" : "children"}</td><td className="num">{rs(due)}</td></tr>

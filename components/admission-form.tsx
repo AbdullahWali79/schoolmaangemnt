@@ -97,14 +97,14 @@ export function AdmissionForm({ classes, date, linked, fees }: { fees: boolean; 
           </div>
         ) : (
           <>
-            <Field label="Does a brother or sister already study here? Search by name, CNIC or mobile" wide>
+            <Field label="Does a brother or sister already study here? Search by name, CNIC or WhatsApp number" wide>
               <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             </Field>
             {found.length > 0 && (
               <ul className="matches">
                 {found.map((f) => (
                   <li key={f.id}>
-                    <div><strong>{f.father_name}</strong> · {f.father_cnic} · {f.father_phone}<p>{f.children.join(", ") || "No active children"}</p></div>
+                    <div><strong>{f.father_name}</strong> · {f.father_cnic} · {f.phone}<p>{f.children.join(", ") || "No active children"}</p></div>
                     <button type="button" className="button small" onClick={() => { setLink(f); setSearch(""); }}>Link to this family</button>
                   </li>
                 ))}

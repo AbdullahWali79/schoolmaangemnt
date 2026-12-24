@@ -24,7 +24,7 @@ export default async function Student({ params }: { params: Promise<{ id: string
         <div className="actions"><Link className="button" href={`/families/${s.family_id}`}>{fees ? "Family fees" : "Family"}</Link><Link className="button secondary" href={`/students/${s.id}/print`}>Print form</Link>{canEdit(user, "students") && <Link className="button secondary" href={`/students/${s.id}/edit`}>Edit</Link>}</div></div>
       <section className="panel"><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
       <section className="panel"><h2>Family <Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></h2>
-        <p>Father: {s.father_name} · {s.father_cnic} · {s.father_phone}</p><p>{s.address}</p>
+        <p>Father: {s.father_name} · {s.father_cnic} · {s.whatsapp ?? s.father_phone}</p><p>{s.address}</p>
         <p>Brothers and sisters here: {siblings.length === 0 ? "none" : siblings.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/students/${x.id}`}>{x.name}</Link> ({x.class_name})</span>)}</p>
       </section>
       {canEdit(user, "students") && <ActionForm action={setStudentStatus.bind(null, s.id)} quiet submit={s.status === "left" ? "Make active again" : "Mark as left school"} confirm={s.status === "left" ? undefined : `Mark ${s.name} as left? Unpaid dues stay on the family account.`}>

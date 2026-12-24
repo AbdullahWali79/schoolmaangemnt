@@ -92,12 +92,12 @@ export async function deleteSection(id: number): Promise<Result> {
 
 /* ---------- teachers ---------- */
 
-// Only the name is needed. The rest can be filled in later.
+// Only the name, father's name and WhatsApp number are needed. The rest can be filled in later.
 const teacherSchema = z.object({
   name: s.text("Teacher's name"),
-  father_name: s.optional(),
-  cnic: z.preprocess((v) => s.digits(v) || null, s.idCard("CNIC").nullable()),
-  phone: z.preprocess((v) => s.digits(v) || null, s.phone("Mobile").nullable()),
+  father_name: s.text("Father's or husband's name"),
+  cnic: z.preprocess((v) => s.digits(v) || null, s.idCard("CNIC or B-Form number").nullable()),
+  phone: s.whatsapp,
   designation: s.optional(60),
   qualification: s.optional(),
   address: s.optional(400),
@@ -120,7 +120,7 @@ export async function saveTeacher(id: number | null, form: FormData): Promise<Re
     refresh();
     return row ? { go: `/teachers/${row.id}` } : { error: "Teacher not found." };
   } catch (error) {
-    if (brokenUnique(error)) return { error: "A teacher with this CNIC is already in the list." };
+    if (brokenUnique(error)) return { error: "A teacher with this CNIC or B-Form number is already in the list." };
     throw error;
   }
 }

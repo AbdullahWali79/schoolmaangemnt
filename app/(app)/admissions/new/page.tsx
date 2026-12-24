@@ -17,7 +17,7 @@ export default async function NewAdmission({ searchParams }: { searchParams: Pro
     <>
       <div className="head"><h1>Admission form <span className="urdu" lang="ur" dir="rtl">داخلہ فارم</span></h1></div>
       <AdmissionForm fees={canEdit(user, "fees")} classes={classes} date={today()} linked={f && {
-        id: f.id, father_name: f.father_name, father_cnic: f.father_cnic, father_phone: f.father_phone, address: f.address,
+        id: f.id, father_name: f.father_name, father_cnic: f.father_cnic, phone: f.whatsapp ?? f.father_phone, address: f.address,
         children: linked.children.filter((c) => c.status === "active").map((c) => `${c.name} (${c.class_name})`),
       }} />
     </>

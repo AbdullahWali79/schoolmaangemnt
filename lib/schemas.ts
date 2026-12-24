@@ -10,6 +10,9 @@ export const idCard = (label: string) =>
     .transform((d) => `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`);
 export const phone = (label: string) =>
   z.string({ error: `${label} is required` }).regex(/^0\d{9,10}$/, `${label} must look like 0300-1234567`);
+/** A mobile, because a landline has no WhatsApp. */
+export const whatsapp = z.preprocess(digits, z.string({ error: "WhatsApp number is required" }).min(1, "WhatsApp number is required")
+  .regex(/^03\d{9}$/, "WhatsApp number must look like 0300-1234567"));
 
 export const cnic = z.preprocess(digits, idCard("Father's CNIC"));
 export const isoDate = z.iso.date("Choose a valid date");
@@ -22,8 +25,8 @@ export const session = z.string().regex(/^20\d{2}-\d{2}$/, "Choose a session")
 export const familySchema = z.object({
   father_name: text("Father's name"),
   father_cnic: cnic,
-  father_phone: z.preprocess(digits, phone("Father's mobile")),
-  whatsapp: z.preprocess((v) => digits(v) || null, phone("WhatsApp number").nullable()),
+  father_phone: z.preprocess((v) => digits(v) || null, phone("Father's mobile").nullable()),
+  whatsapp,
   father_occupation: optional(),
   mother_name: optional(),
   guardian_name: optional(),

@@ -67,7 +67,7 @@ export async function changePassword(form: FormData): Promise<Result> {
 
 /* ---------- families and admissions ---------- */
 
-export type FamilyMatch = { id: number; father_name: string; father_cnic: string; father_phone: string; address: string; children: string[] };
+export type FamilyMatch = { id: number; father_name: string; father_cnic: string; phone: string; address: string; children: string[] };
 
 export async function findFamilies(search: string): Promise<FamilyMatch[]> {
   await requireEdit("students");
@@ -75,12 +75,12 @@ export async function findFamilies(search: string): Promise<FamilyMatch[]> {
   if (term.length < 3) return [];
   const digits = term.replace(/\D/g, "");
   return rows<FamilyMatch>(
-    `SELECT f.id, f.father_name, f.father_cnic, f.father_phone, f.address,
+    `SELECT f.id, f.father_name, f.father_cnic, COALESCE(f.whatsapp, f.father_phone) AS phone, f.address,
        COALESCE((SELECT array_agg(st.name || ' (' || c.name || ')' ORDER BY c.sort_order DESC)
                  FROM students st JOIN classes c ON c.id = st.class_id WHERE st.family_id = f.id AND st.status = 'active'), '{}') AS children
      FROM families f
      WHERE strpos(lower(f.father_name), lower($1)) > 0
-        OR ($2 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $2) > 0 OR strpos(f.father_phone, $2) > 0))
+        OR ($2 <> '' AND (strpos(replace(f.father_cnic, '-', ''), $2) > 0 OR strpos(f.whatsapp, $2) > 0 OR strpos(f.father_phone, $2) > 0))
         OR EXISTS (SELECT 1 FROM students st WHERE st.family_id = f.id AND strpos(lower(st.name), lower($1)) > 0)
      ORDER BY f.father_name LIMIT 8`, [term, digits.length >= 3 ? digits : ""]);
 }

@@ -69,7 +69,7 @@ export const familySlips = ({ all, classId, q, familyId }: { all: boolean; class
          'class_name', concat_ws(' ', c.name, f.section), 'due', f.due::int) ORDER BY c.sort_order DESC, f.id) AS students
      FROM (${STUDENT_FEES}) f JOIN classes c ON c.id = f.class_id JOIN families fa ON fa.id = f.family_id
      WHERE (f.status = 'active' OR f.due > 0) AND ($5 = 0 OR fa.id = $5)
-       AND ($3 = '' OR strpos(lower(fa.father_name), lower($3)) > 0 OR fa.id = $4 OR ($6 <> '' AND (strpos(replace(fa.father_cnic, '-', ''), $6) > 0 OR strpos(fa.father_phone, $6) > 0))
+       AND ($3 = '' OR strpos(lower(fa.father_name), lower($3)) > 0 OR fa.id = $4 OR ($6 <> '' AND (strpos(replace(fa.father_cnic, '-', ''), $6) > 0 OR strpos(fa.whatsapp, $6) > 0 OR strpos(fa.father_phone, $6) > 0))
          OR EXISTS (SELECT 1 FROM students k WHERE k.family_id = fa.id AND strpos(lower(k.name), lower($3)) > 0))
      GROUP BY fa.id HAVING ($1 OR sum(f.due) > 0) AND ($2 = 0 OR bool_or(f.class_id = $2))
      ORDER BY fa.father_name, fa.id LIMIT ${SLIP_LIMIT}`, [all, classId, q, number ? Number(number) : 0, familyId, phoneOrCnic(q)]);

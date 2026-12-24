@@ -21,8 +21,8 @@ export function FamilyInputs({ bind }: { bind: Bind }) {
     <div className="grid">
       <Field label="Father's name" urdu="والد کا نام" required><input {...bind("father_name")} required maxLength={120} /></Field>
       <Field label="Father's CNIC" urdu="والد کا شناختی کارڈ نمبر" required><input {...bind("father_cnic")} required inputMode="numeric" placeholder="36603-1234567-1" /></Field>
-      <Field label="Father's mobile" urdu="والد کا موبائل نمبر" required><input {...bind("father_phone")} required inputMode="tel" placeholder="0300-1234567" /></Field>
-      <Field label="WhatsApp number" urdu="واٹس ایپ نمبر"><input {...bind("whatsapp")} inputMode="tel" /></Field>
+      <Field label="Father's mobile" urdu="والد کا موبائل نمبر"><input {...bind("father_phone")} inputMode="tel" /></Field>
+      <Field label="WhatsApp number" urdu="واٹس ایپ نمبر" required><input {...bind("whatsapp")} required inputMode="tel" placeholder="0300-1234567" /></Field>
       <Field label="Father's occupation" urdu="والد کا پیشہ"><input {...bind("father_occupation")} /></Field>
       <Field label="Caste" urdu="قوم"><input {...bind("caste")} /></Field>
       <Field label="Mother's name" urdu="والدہ کا نام"><input {...bind("mother_name")} /></Field>
