@@ -33,7 +33,7 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
   const students = (c: any) => `/admissions?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
   return (
     <>
-      <div className="head"><div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} <a href={`tel:${t.phone}`}>{t.phone}</a></p></div>
+      <div className="head"><div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} {t.phone && <a href={`tel:${t.phone}`}>{t.phone}</a>}</p></div>
         <div className="actions">{staff && <Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link>}{can(user, "teachers") && <Link className="button secondary" href="/teachers/attendance">Attendance</Link>}</div></div>
       <dl className="figures">{pay && <><div><dt>Monthly salary</dt><dd>{rs(t.monthly_salary)}</dd></div><div><dt>{t.balance < 0 ? "Advance taken" : "Salary due"}</dt><dd>{rs(Math.abs(t.balance))}</dd></div></>}<div><dt>Classes</dt><dd>{new Set(mine.map((c) => c.class_id)).size}</dd></div></dl>
       <section className="panel scroll"><h2>Classes</h2>{mine.length === 0 ? <p className="muted">No class assigned yet.</p> :

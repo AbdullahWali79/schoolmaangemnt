@@ -16,7 +16,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
        count(m.*) FILTER (WHERE m.status = 'Present') AS present, count(m.*) FILTER (WHERE m.status = 'Absent') AS absent,
        count(m.*) FILTER (WHERE m.status = 'Leave') AS leave, count(m.*) FILTER (WHERE m.status = 'Half day') AS half
      FROM teachers t LEFT JOIN teacher_attendance m ON m.teacher_id = t.id AND to_char(m.day, 'YYYY-MM') = $2
-     WHERE t.joining_date <= $1::date AND (t.status = 'active' OR t.left_on >= $1::date) GROUP BY t.id ORDER BY t.name`, [day, day.slice(0, 7)]);
+     WHERE (t.joining_date IS NULL OR t.joining_date <= $1::date) AND (t.status = 'active' OR t.left_on >= $1::date) GROUP BY t.id ORDER BY t.name`, [day, day.slice(0, 7)]);
   const saved = teachers.some((t) => t.mark);
   return (
     <>

@@ -92,15 +92,16 @@ export async function deleteSection(id: number): Promise<Result> {
 
 /* ---------- teachers ---------- */
 
+// Only the name is needed. The rest can be filled in later.
 const teacherSchema = z.object({
   name: s.text("Teacher's name"),
   father_name: s.optional(),
-  cnic: z.preprocess(s.digits, s.idCard("CNIC")),
-  phone: z.preprocess(s.digits, s.phone("Mobile")),
+  cnic: z.preprocess((v) => s.digits(v) || null, s.idCard("CNIC").nullable()),
+  phone: z.preprocess((v) => s.digits(v) || null, s.phone("Mobile").nullable()),
   designation: s.optional(60),
   qualification: s.optional(),
   address: s.optional(400),
-  joining_date: s.isoDate,
+  joining_date: z.preprocess((v) => v || null, s.isoDate.nullable()),
   monthly_salary: s.rupees,
 });
 const KEYS = ["name", "father_name", "cnic", "phone", "designation", "qualification", "address", "joining_date", "monthly_salary"] as const;
@@ -197,7 +198,7 @@ export async function addSalaries(form: FormData): Promise<Result> {
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   const added = await rows(
     `INSERT INTO salaries (teacher_id, month, base) SELECT id, $1, monthly_salary FROM teachers
-     WHERE status = 'active' AND monthly_salary > 0 AND joining_date < ($1 || '-01')::date + interval '1 month'
+     WHERE status = 'active' AND monthly_salary > 0 AND (joining_date IS NULL OR joining_date < ($1 || '-01')::date + interval '1 month')
      ON CONFLICT (teacher_id, month) DO NOTHING RETURNING id`, [parsed.data]);
   refresh();
   return { ok: added.length ? `${monthName(parsed.data)}: salary added for ${count(added.length, "teacher", "teachers")}.` : `${monthName(parsed.data)}: nothing new to add.` };
