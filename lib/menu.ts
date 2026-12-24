@@ -9,6 +9,7 @@ const GROUPS: [string, Item[]][] = [
   ["Students", [["/admissions", "All students", view("students", "fees")], ["/admissions/new", "New admission", edit("students")], ["/families", "Families", view("students", "fees")], ["/classes", "Classes and sections", view("classes")]]],
   ["Fees", [["/fees", "Fees and dues", view("fees")], ["/fees/slips", "Print fee slips", view("fees")], ["/reports/students", "Paid and pending list", view("fees")], ["/reports/received", "Payments received", view("fees")], ["/yearly-charges", "Yearly charges", view("fees")]]],
   ["Teachers", [["/teachers", "All teachers", view("teachers", "salaries")], ["/teachers/attendance", "Attendance", view("teachers")], ["/teachers/salaries", "Salaries", view("salaries")]]],
+  ["Expenses", [["/expenses", "Daily expenses", view("expenses")], ["/expenses/categories", "Expense categories", edit("expenses")]]],
   ["Settings", [["/settings", "Settings"], ["/admins", "Admins and access", isSuper]]],
 ];
 export type MenuGroup = { label: string; items: { href: string; label: string }[] };

@@ -4,6 +4,7 @@ export const ACCESS = {
   teachers: ["Teachers and attendance", "Teacher records, class assignments, daily attendance"],
   salaries: ["Salaries", "Teacher pay, bonus, deductions, advances and slips"],
   classes: ["Classes", "Add or delete classes and sections, set class fees"],
+  expenses: ["Expenses", "Daily school expenses, such as bills, books and syllabus, and their categories"],
 } as const;
 export type Access = keyof typeof ACCESS;
 export const ACCESS_KEYS = Object.keys(ACCESS) as Access[];

@@ -7,9 +7,9 @@ import { feesByClass } from "@/lib/reports";
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const people = can(user, "students", "fees"), fees = can(user, "fees"), teachers = can(user, "teachers"), salaries = can(user, "salaries");
+  const people = can(user, "students", "fees"), fees = can(user, "fees"), teachers = can(user, "teachers"), salaries = can(user, "salaries"), expenses = can(user, "expenses");
   const date = today(), month = date.slice(0, 7);
-  const [classes, money, receipts, staff] = await Promise.all([
+  const [classes, money, receipts, staff, spent] = await Promise.all([
     feesByClass(),
     one(`SELECT COALESCE(sum(amount), 0)::int AS month, COALESCE(sum(amount) FILTER (WHERE paid_on = $2::date), 0)::int AS today, count(DISTINCT family_id) AS families
          FROM payments WHERE cancelled_at IS NULL AND to_char(paid_on, 'YYYY-MM') = $1`, [month, date]),
@@ -18,6 +18,8 @@ export default async function Dashboard() {
     one(`SELECT (SELECT count(*) FROM teachers WHERE status = 'active') AS teachers, (SELECT count(*) FROM teacher_attendance WHERE day = $1::date AND status = 'Absent') AS absent,
            (SELECT count(*) FROM teacher_attendance WHERE day = $1::date) AS marked, COALESCE(sum(GREATEST(earned - paid, 0)), 0)::int AS due, count(*) FILTER (WHERE earned > paid) AS unpaid
          FROM teacher_balances`, [date]),
+    one(`SELECT COALESCE(sum(amount), 0)::int AS month, COALESCE(sum(amount) FILTER (WHERE spent_on = $2::date), 0)::int AS today
+         FROM expenses WHERE cancelled_at IS NULL AND to_char(spent_on, 'YYYY-MM') = $1`, [month, date]),
   ]);
   const total = (key: "students" | "boys" | "girls" | "paid" | "pending" | "unbilled" | "due") => classes.reduce((n, c) => n + c[key], 0);
   const cell = (c: { id: number }, n: number, fee: string) => n ? <Link href={fees ? `/reports/students?class=${c.id}&fee=${fee}` : `/admissions?class=${c.id}`}>{n}</Link> : <span className="muted">0</span>;
@@ -31,6 +33,7 @@ export default async function Dashboard() {
         <Link href={`/reports/received?month=${month}`}><span>Received in {monthName(month)}</span><strong>{rs(money.month)}</strong><span>{count(money.families, "family", "families")}, {rs(money.today)} today</span></Link></>}
         {teachers && <Link href="/teachers"><span>Teachers</span><strong>{staff.teachers}</strong><span>{staff.marked ? `${staff.absent} absent today` : "Attendance not marked today"}</span></Link>}
         {salaries && <Link href="/teachers/salaries"><span>Salaries due</span><strong>{rs(staff.due)}</strong><span>{count(staff.unpaid, "teacher", "teachers")}</span></Link>}
+        {expenses && <Link href="/expenses"><span>Spent in {monthName(month)}</span><strong>{rs(spent.month)}</strong><span>{rs(spent.today)} today</span></Link>}
       </nav>
       {fees && total("unbilled") > 0 && <p><Link href="/reports/students?fee=unbilled">{count(total("unbilled"), "student", "students")}</Link> with no fee added yet. {canEdit(user, "fees") && <Link href="/fees">Add monthly fee</Link>}</p>}
       {people && <section className="panel scroll"><h2>Class by class</h2>

@@ -17,6 +17,12 @@ School office app: admissions, family-linked fees and yearly charges. Next.js wi
 - Yearly charges can be spread over 1 to 12 months. Each installment is added with that month's fee. The office can change the total or months for a class or for one child.
 - The school year runs April to March.
 
+## How expenses work
+
+- Daily expenses are written under a category. Categories can be added, renamed, or deleted while unused.
+- A wrong entry is changed or cancelled, never deleted. Cancelled entries stay visible and are not counted.
+- Teacher salaries are kept under Teachers and are not part of the expense totals.
+
 ## Deploy to Cloudflare
 
 Live at https://schoolmaangemnt.sadafabdullahwali.workers.dev
