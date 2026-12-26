@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPhoto } from "./photo";
 
 export const digits = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : v);
 const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -18,6 +19,7 @@ export const cnic = z.preprocess(digits, idCard("Father's CNIC"));
 export const isoDate = z.iso.date("Choose a valid date");
 export const rupees = z.coerce.number("Enter an amount in rupees").int("Use whole rupees").min(0, "Amount cannot be negative").max(10_000_000, "Amount is too large");
 export const id = z.coerce.number().int().positive();
+export const photo = z.string().default("").refine(isPhoto, "The picture could not be read. Choose it again.");
 export const month = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Choose a month");
 export const session = z.string().regex(/^20\d{2}-\d{2}$/, "Choose a session")
   .refine((s) => (Number(s.slice(2, 4)) + 1) % 100 === Number(s.slice(5)), "Choose a session");
@@ -48,6 +50,7 @@ export const studentSchema = z.object({
   previous_class: optional(40),
   medical_notes: optional(400),
   monthly_concession: rupees,
+  photo,
 });
 
 export const familyFields = ["father_name", "father_cnic", "father_phone", "whatsapp", "father_occupation", "mother_name",

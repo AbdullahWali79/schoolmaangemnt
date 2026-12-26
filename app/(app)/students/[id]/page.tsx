@@ -6,6 +6,7 @@ import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { admissionNo, familyNo, rs, showDate } from "@/lib/format";
+import { photoUrl } from "@/lib/photo";
 import { getStudent } from "@/lib/student";
 
 export default async function Student({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +21,7 @@ export default async function Student({ params }: { params: Promise<{ id: string
     ["Previous school", s.previous_school], ["Previous class", s.previous_class], ["Illness or allergy", s.medical_notes], ["Left on", showDate(s.left_on)]];
   return (
     <>
-      <div className="head"><div><h1>{s.name}</h1><p className="muted">{admissionNo(s.id)} · {s.status === "left" ? "Left school" : s.class_name}</p></div>
+      <div className="head"><div className="person">{s.photo && <img className="face" src={photoUrl("student", s.id, s.photo)} alt={`Picture of ${s.name}`} />}<div><h1>{s.name}</h1><p className="muted">{admissionNo(s.id)} · {s.status === "left" ? "Left school" : s.class_name}</p></div></div>
         <div className="actions"><Link className="button" href={`/families/${s.family_id}`}>{fees ? "Family fees" : "Family"}</Link><Link className="button secondary" href={`/students/${s.id}/print`}>Print form</Link>{canEdit(user, "students") && <Link className="button secondary" href={`/students/${s.id}/edit`}>Edit</Link>}</div></div>
       <section className="panel"><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
       <section className="panel"><h2>Family <Link href={`/families/${s.family_id}`}>{familyNo(s.family_id)}</Link></h2>

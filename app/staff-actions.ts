@@ -7,6 +7,7 @@ import { canEdit } from "@/lib/access";
 import { requireEdit } from "@/lib/auth";
 import { brokenLink, brokenUnique, one, rows, transaction } from "@/lib/db";
 import { count, monthName, today } from "@/lib/format";
+import { savePhoto } from "@/lib/photo";
 import * as s from "@/lib/schemas";
 
 const fields = (form: FormData) => Object.fromEntries(form);
@@ -103,6 +104,7 @@ const teacherSchema = z.object({
   address: s.optional(400),
   joining_date: z.preprocess((v) => v || null, s.isoDate.nullable()),
   monthly_salary: s.rupees,
+  photo: s.photo,
 });
 const KEYS = ["name", "father_name", "cnic", "phone", "designation", "qualification", "address", "joining_date", "monthly_salary"] as const;
 
@@ -114,9 +116,13 @@ export async function saveTeacher(id: number | null, form: FormData): Promise<Re
   const keys = KEYS.filter((k) => k !== "monthly_salary" || id === null || canEdit(user, "salaries"));
   const values = keys.map((k) => parsed.data[k]);
   try {
-    const row = id === null
-      ? await one<{ id: number }>(`INSERT INTO teachers (${keys.join(", ")}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id`, values)
-      : await one<{ id: number }>(`UPDATE teachers SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(", ")} WHERE id = $1 RETURNING id`, [s.id.parse(id), ...values]);
+    const row = await transaction(async (db) => {
+      const saved: { id: number } | undefined = (id === null
+        ? await db.query(`INSERT INTO teachers (${keys.join(", ")}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id`, values)
+        : await db.query(`UPDATE teachers SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(", ")} WHERE id = $1 RETURNING id`, [s.id.parse(id), ...values])).rows[0];
+      if (saved) await savePhoto(db, "teacher", saved.id, parsed.data.photo);
+      return saved;
+    });
     refresh();
     return row ? { go: `/teachers/${row.id}` } : { error: "Teacher not found." };
   } catch (error) {

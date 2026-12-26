@@ -12,13 +12,14 @@ import { one, rows } from "@/lib/db";
 import { toId } from "@/lib/family";
 import { monthName, rs, showDate, slipNo } from "@/lib/format";
 import { teacherClasses } from "@/lib/reports";
+import { photoUrl, photoVersion } from "@/lib/photo";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 export default async function Teacher({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireAccess("teachers", "salaries");
   const id = toId((await params).id);
   const [t, mine, classes, salaries, payments, attendance] = await Promise.all([
-    one("SELECT t.*, b.earned - b.paid AS balance FROM teachers t JOIN teacher_balances b ON b.teacher_id = t.id WHERE t.id = $1", [id]),
+    one(`SELECT t.*, b.earned - b.paid AS balance, ${photoVersion("teacher", "t.id")} FROM teachers t JOIN teacher_balances b ON b.teacher_id = t.id WHERE t.id = $1`, [id]),
     teacherClasses(id), getClasses(),
     rows(`SELECT s.*, (SELECT count(*) FROM teacher_attendance a WHERE a.teacher_id = s.teacher_id AND a.status = 'Absent' AND to_char(a.day, 'YYYY-MM') = s.month) AS absent
           FROM salaries s WHERE s.teacher_id = $1 ORDER BY s.month DESC`, [id]),
@@ -34,7 +35,7 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
   const students = (c: any) => `/admissions?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
   return (
     <>
-      <div className="head"><div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} {t.phone && <a href={whatsappUrl(t.phone, "") ?? `tel:${t.phone}`} target="_blank" rel="noreferrer">{t.phone}</a>}</p></div>
+      <div className="head"><div className="person">{t.photo && <img className="face" src={photoUrl("teacher", t.id, t.photo)} alt={`Picture of ${t.name}`} />}<div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} {t.phone && <a href={whatsappUrl(t.phone, "") ?? `tel:${t.phone}`} target="_blank" rel="noreferrer">{t.phone}</a>}</p></div></div>
         <div className="actions">{staff && <Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link>}{can(user, "teachers") && <Link className="button secondary" href="/teachers/attendance">Attendance</Link>}</div></div>
       <dl className="figures">{pay && <><div><dt>Monthly salary</dt><dd>{rs(t.monthly_salary)}</dd></div><div><dt>{t.balance < 0 ? "Advance taken" : "Salary due"}</dt><dd>{rs(Math.abs(t.balance))}</dd></div></>}<div><dt>Classes</dt><dd>{new Set(mine.map((c) => c.class_id)).size}</dd></div></dl>
       <section className="panel scroll"><h2>Classes</h2>{mine.length === 0 ? <p className="muted">No class assigned yet.</p> :

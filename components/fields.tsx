@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ClassSection } from "./class-section";
+import { PhotoField } from "./photo-field";
 
 export function Field({ label, urdu, required, wide, children }: { label: string; urdu?: string; required?: boolean; wide?: boolean; children: ReactNode }) {
   return (
@@ -36,7 +37,7 @@ export function FamilyInputs({ bind }: { bind: Bind }) {
 
 export type ClassRow = { id: number; name: string; monthly_fee: number; admission_fee: number; sections: string[] };
 
-export function StudentInputs({ bind, classes, fees }: { fees: boolean; bind: Bind; classes: ClassRow[] }) {
+export function StudentInputs({ bind, classes, fees, photo }: { fees: boolean; photo: ComponentProps<typeof PhotoField>; bind: Bind; classes: ClassRow[] }) {
   return (
     <div className="grid">
       <Field label="Student's name" urdu="طالب علم کا نام" required><input {...bind("name")} required maxLength={120} /></Field>
@@ -51,6 +52,7 @@ export function StudentInputs({ bind, classes, fees }: { fees: boolean; bind: Bi
       <Field label="Previous class" urdu="سابقہ جماعت"><input {...bind("previous_class")} /></Field>
       {fees && <Field label="Monthly concession (Rs)" urdu="ماہانہ فیس میں رعایت"><input type="number" min={0} step={1} {...bind("monthly_concession")} /></Field>}
       <Field label="Illness or allergy" urdu="بیماری یا الرجی" wide><input {...bind("medical_notes")} /></Field>
+      <PhotoField {...photo} />
     </div>
   );
 }

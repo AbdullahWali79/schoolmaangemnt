@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/action-form";
 import { requireAccess } from "@/lib/auth";
 import { admissionNo, CITY, familyNo, SCHOOL, showDate } from "@/lib/format";
+import { photoUrl } from "@/lib/photo";
 import { getStudent } from "@/lib/student";
 
 export default async function PrintForm({ params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +18,7 @@ export default async function PrintForm({ params }: { params: Promise<{ id: stri
     <>
       <div className="head no-print"><h1>Admission form</h1><PrintButton /></div>
       <article className="sheet">
-        <header><div><h1>{SCHOOL}</h1><p>{CITY}</p><p><strong>Admission form</strong> <span className="urdu" lang="ur" dir="rtl">داخلہ فارم</span></p></div><div className="photo">Photo</div></header>
+        <header><div><h1>{SCHOOL}</h1><p>{CITY}</p><p><strong>Admission form</strong> <span className="urdu" lang="ur" dir="rtl">داخلہ فارم</span></p></div><div className="photo">{s.photo ? <img src={photoUrl("student", s.id, s.photo)} alt={`Picture of ${s.name}`} /> : "Photo"}</div></header>
         <table className="form-lines"><tbody>
           {lines.map((line) => <tr key={line[0][0]}>{line.flatMap(([k, v]) => [<td key={k}>{k}</td>, <td key={`${k}-value`}>{v}</td>])}</tr>)}
           <tr><td>Address</td><td colSpan={3}>{s.address}</td></tr><tr><td>Illness or allergy</td><td colSpan={3}>{s.medical_notes}</td></tr>

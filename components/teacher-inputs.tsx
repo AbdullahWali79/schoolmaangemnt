@@ -1,4 +1,6 @@
+import { photoUrl } from "@/lib/photo";
 import { Field } from "./fields";
+import { PhotoField } from "./photo-field";
 
 export function TeacherInputs({ value = {}, pay, staff }: { value?: Record<string, any>; pay: boolean; staff?: boolean }) {
   const v = (name: string) => ({ name, defaultValue: value[name] ?? "" });
@@ -13,6 +15,7 @@ export function TeacherInputs({ value = {}, pay, staff }: { value?: Record<strin
       <Field label="Joining date" urdu="تاریخ تقرری"><input type="date" {...v("joining_date")} /></Field>
       {pay && <Field label="Monthly salary (Rs)" urdu="ماہانہ تنخواہ"><input type="number" min={0} step={1} {...v("monthly_salary")} /></Field>}
       <Field label="Address" urdu="پتہ" wide><textarea {...v("address")} rows={2} maxLength={400} /></Field>
+      <PhotoField current={photoUrl("teacher", value.id, value.photo)} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { billInstallments, billMonth, billNewStudents, billYear, rebillPlans } f
 import { brokenLink, brokenUnique, one, rows, transaction, type Db } from "@/lib/db";
 import { monthName, today } from "@/lib/format";
 import { hashPassword, verifyPassword } from "@/lib/password.mjs";
+import { savePhoto } from "@/lib/photo";
 import * as s from "@/lib/schemas";
 
 export type Result = { error?: string; ok?: string; go?: string };
@@ -141,8 +142,10 @@ export async function admit(input: unknown): Promise<Result> {
         const same = await db.query("SELECT 1 FROM students WHERE family_id = $1 AND lower(name) = lower($2) AND dob = $3", [fid, child.name, child.dob]);
         if (same.rows.length > 0) throw new AlreadyAdmitted(child.name);
         const values = [fid, admission_date, ...s.studentFields.map((k) => child[k])];
-        ids.push((await db.query(
-          `INSERT INTO students (family_id, admission_date, ${s.studentFields.join(", ")}) VALUES (${list(values.length)}) RETURNING id`, values)).rows[0].id);
+        const id = (await db.query(
+          `INSERT INTO students (family_id, admission_date, ${s.studentFields.join(", ")}) VALUES (${list(values.length)}) RETURNING id`, values)).rows[0].id;
+        await savePhoto(db, "student", id, child.photo);
+        ids.push(id);
       }
       await billNewStudents(db, ids, admission_date, bill);
       return { go: `/families/${fid}` };
@@ -157,9 +160,9 @@ export async function admit(input: unknown): Promise<Result> {
   }
 }
 
-async function update(table: "families" | "students", keys: readonly string[], data: Record<string, unknown>, id: number) {
+async function update(db: Db, table: "families" | "students", keys: readonly string[], data: Record<string, unknown>, id: number) {
   const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(", ");
-  await rows(`UPDATE ${table} SET ${sets} WHERE id = $1`, [id, ...keys.map((k) => data[k])]);
+  await db.query(`UPDATE ${table} SET ${sets} WHERE id = $1`, [id, ...keys.map((k) => data[k])]);
 }
 
 export async function saveFamily(id: number, form: FormData): Promise<Result> {
@@ -167,7 +170,7 @@ export async function saveFamily(id: number, form: FormData): Promise<Result> {
   const parsed = s.familySchema.safeParse(fields(form));
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
-    await update("families", s.familyFields, parsed.data, s.id.parse(id));
+    await transaction((db) => update(db, "families", s.familyFields, parsed.data, s.id.parse(id)));
   } catch (error) {
     if (brokenUnique(error)) return { error: "Another family already has this CNIC." };
     throw error;
@@ -181,7 +184,10 @@ export async function saveStudent(id: number, form: FormData): Promise<Result> {
   const parsed = s.studentSchema.safeParse({ monthly_concession: 0, ...fields(form) });
   if (!parsed.success) return { error: s.firstError(parsed.error) };
   try {
-    await update("students", s.studentFields.filter((k) => k !== "monthly_concession" || canEdit(user, "fees")), parsed.data, s.id.parse(id));
+    await transaction(async (db) => {
+      await update(db, "students", s.studentFields.filter((k) => k !== "monthly_concession" || canEdit(user, "fees")), parsed.data, s.id.parse(id));
+      await savePhoto(db, "student", id, parsed.data.photo);
+    });
   } catch (error) {
     const message = uniqueMessage(error);
     if (message) return { error: message };

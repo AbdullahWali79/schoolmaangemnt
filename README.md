@@ -23,6 +23,11 @@ School office app: admissions, family-linked fees and yearly charges. Next.js wi
 - A wrong entry is changed or cancelled, never deleted. Cancelled entries stay visible and are not counted.
 - Teacher salaries are kept under Teachers and are not part of the expense totals.
 
+## Pictures
+
+- Students and teachers can have one optional picture. The browser makes it small before sending, and it is stored in the database (`student_photos`, `teacher_photos`).
+- Pictures open only for logins that may see that student or teacher.
+
 ## Deploy to Cloudflare
 
 Live at https://schoolmaangemnt.sadafabdullahwali.workers.dev
