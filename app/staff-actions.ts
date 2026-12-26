@@ -142,6 +142,24 @@ export async function setTeacherStatus(id: number, form: FormData): Promise<Resu
   return { ok: left ? "Marked as left." : "Teacher is active again." };
 }
 
+/** Removes a former teacher for good, with attendance, salaries, payments and picture. Current ones are marked as left first. */
+export async function deleteTeacher(id: number): Promise<Result> {
+  const user = await requireEdit("teachers");
+  const error = await transaction(async (db) => {
+    const key = [s.id.parse(id)];
+    const found = (await db.query("SELECT status FROM teachers WHERE id = $1 FOR UPDATE", key)).rows[0];
+    if (!found) return undefined; // already deleted
+    if (found.status !== "left") return "Mark this person as left school first.";
+    const pay = (await db.query("SELECT EXISTS (SELECT 1 FROM salaries WHERE teacher_id = $1) OR EXISTS (SELECT 1 FROM salary_payments WHERE teacher_id = $1) AS found", key)).rows[0].found;
+    if (pay && !canEdit(user, "salaries")) return "This person has salary records. Only someone who can edit salaries can delete them.";
+    for (const table of ["salary_payments", "salaries", "teacher_attendance"]) await db.query(`DELETE FROM ${table} WHERE teacher_id = $1`, key);
+    await db.query("DELETE FROM teachers WHERE id = $1", key); // classes and picture go with it
+    return undefined;
+  });
+  refresh();
+  return { error };
+}
+
 const assignSchema = z.object({
   class_id: z.coerce.number("Choose a class").int().positive("Choose a class"),
   section: s.optional(20),
