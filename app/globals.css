@@ -55,6 +55,9 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--board); }
 table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: .9rem; color: var(--muted); font-weight: 600; } th.num { text-align: right; } tr.off td { color: var(--muted); text-decoration: line-through; } tr.off td.act { text-decoration: none; }
 td a { white-space: nowrap; }
+.group th { padding-top: 1.1rem; color: var(--board); font-size: 1rem; font-weight: 700; }
+.principal td { background: #fbf6e3; vertical-align: middle; } .principal td:first-child a { font-weight: 700; }
+.principal-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: .6rem; border-radius: 50%; background: var(--board); color: #e8c25a; vertical-align: middle; flex: none; }
 td input { min-width: 80px; }
 .matches { list-style: none; margin: .75rem 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
 .matches li, .linked { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .75rem; } .matches li + li { border-top: 1px solid var(--line); }
@@ -118,6 +121,8 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
   .cards td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; } .cards td:empty { display: none; }
   .cards td:first-child { font-weight: 700; font-size: 1.05rem; text-align: left; justify-content: flex-start; } .cards td:first-child::before { content: none; }
   .cards td a { padding: .3rem 0; }
+  .cards tr.group { border: 0; padding: 0; margin: 0; } .cards .group th { display: block; border: 0; padding: .5rem 0; } .cards tr.principal { background: #fbf6e3; border-color: #e3cf8d; }
+  .cards .principal-icon { margin-right: 0; }
   .cards td:has(form), .cards td:has(details) { display: block; text-align: left; } .cards td:has(form)::before, .cards td:has(details)::before { content: none; }
   .cards summary { display: grid; place-items: center; min-height: 46px; border: 1px solid var(--board); border-radius: 4px; font-weight: 600; text-decoration: none; margin: .25rem 0; }
   td details[open] { min-width: 0; }
