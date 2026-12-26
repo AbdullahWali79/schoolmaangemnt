@@ -50,7 +50,7 @@ export default async function Family({ params }: { params: Promise<{ id: string 
         <table className="cards"><thead><tr><th>Child</th><th>Charge</th><th className="num">Total</th><th>Paid over</th><th className="num">Still to be added</th>{change && <th />}</tr></thead><tbody>
           {plans.map((p) => <tr key={p.id}><td data-label="Child">{p.student_name}</td><td data-label="Charge">{p.title} {p.session}</td><td data-label="Total" className="num">{rs(p.total)}{p.total !== p.class_amount && <p className="muted">class: {rs(p.class_amount)}</p>}</td>
             <td data-label="Paid over">{p.installments === 1 ? "At once" : `${p.installments} months from ${showDate(p.start_date)}`}</td><td data-label="Still to be added" className="num">{rs(p.total - p.billed)}</td>
-            {change && <td data-label="" className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child">
+            {change && <td data-label="" className="act"><details><summary>Change</summary><ActionForm key={`${p.total}-${p.installments}-${p.start_date}`} action={savePlan.bind(null, p.id)} submit="Save for this child" confirm="Change this yearly charge? Its installments are made again, and any no longer needed are deleted.">
               <div className="grid"><InstallmentFields label="Total (Rs)" amount={p.total} months={p.installments} date={p.start_date} /></div></ActionForm></details></td>}</tr>)}
         </tbody></table><p className="muted">Each installment is added together with that month&apos;s fee.{change && " A change here is for this child only."}</p></section>}
       <section className="panel scroll"><h2>Fees and charges</h2>

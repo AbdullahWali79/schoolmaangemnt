@@ -120,7 +120,7 @@ export function AdmissionForm({ classes, date, linked, fees }: { fees: boolean; 
       {children.map((child, i) => (
         <section className="panel" key={i}>
           <h2>{i + 2}. {child.name?.trim() || `Child ${i + 1}`}
-            {children.length > 1 && <button type="button" className="link-button" onClick={() => setChildren((all) => all.filter((_, k) => k !== i))}>Remove</button>}
+            {children.length > 1 && <button type="button" className="link-button" onClick={() => { if (window.confirm(`Remove ${child.name?.trim() || `Child ${i + 1}`} from this form? What you typed for this child is lost.`)) setChildren((all) => all.filter((_, k) => k !== i)); }}>Remove</button>}
           </h2>
           <StudentInputs fees={fees} classes={classes} bind={(name) => ({ name: `${name}_${i}`, value: child[name] ?? "", onChange: (e: any) => edit(i, name, e.target.value) })} />
         </section>
