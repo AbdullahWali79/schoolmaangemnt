@@ -14,6 +14,7 @@ import { toId } from "@/lib/family";
 import { monthName, rs, showDate, slipNo } from "@/lib/format";
 import { teacherClasses } from "@/lib/reports";
 import { photoUrl, photoVersion } from "@/lib/photo";
+import { cardPerson } from "@/lib/staff";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 export default async function Teacher({ params }: { params: Promise<{ id: string }> }) {
@@ -34,8 +35,7 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
   const left = t.status === "left";
   const facts = [["CNIC or B-Form", t.cnic], ["Father or husband", t.father_name], ["Qualification", t.qualification], ["Joined", showDate(t.joining_date)], ["Left on", showDate(t.left_on)], ["Address", t.address]];
   const students = (c: any) => `/admissions?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
-  const card = { id: t.id, name: t.name, designation: t.designation, father_name: t.father_name, qualification: t.qualification, joining_date: t.joining_date, photo: photoUrl("teacher", t.id, t.photo),
-    classes: [...new Set(mine.map((c) => [c.class_name, c.section].filter(Boolean).join(" ")))].join(", ") || null };
+  const card = cardPerson(t, [...new Set(mine.map((c) => [c.class_name, c.section].filter(Boolean).join(" ")))].join(", ") || null);
   return (
     <>
       <div className="head"><div className="person">{t.photo && <img className="face" src={photoUrl("teacher", t.id, t.photo)} alt={`Picture of ${t.name}`} />}<div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} {t.phone && <a href={whatsappUrl(t.phone, "") ?? `tel:${t.phone}`} target="_blank" rel="noreferrer">{t.phone}</a>}</p></div></div>

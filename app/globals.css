@@ -145,3 +145,5 @@ summary { cursor: pointer; color: var(--board); text-decoration: underline; } td
 .id-card { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 460px; margin: 0 0 1rem; } .id-card img { display: block; width: 100%; margin: 0; border-radius: 6px; }
 .card-view { text-align: left; white-space: normal; font-weight: 400; } .card-view .id-card { margin: 0 auto 1rem; }
 th.wrap { white-space: normal; } .card-buttons { display: flex; gap: .4rem; } .card-buttons .button { margin: 0; white-space: nowrap; }
+.letter > img { position: absolute; }
+.slip-actions select { width: auto; }

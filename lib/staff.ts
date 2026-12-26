@@ -1,3 +1,6 @@
+import type { CardPerson } from "./card-image";
+import { photoUrl } from "./photo";
+
 type Person = { designation: string | null; classes: string | null };
 
 const PRINCIPAL = /\bprin/i; // the start is enough, so a typing mistake later in the word still counts
@@ -14,3 +17,9 @@ function groupOf({ designation, classes }: Person) {
 export const groupStaff = <T extends Person>(people: T[]) => ["Principal", "Vice principal", "Teachers", "Other staff"]
   .map((label) => ({ label, people: people.filter((p) => groupOf(p) === label) }))
   .filter((group) => group.people.length > 0);
+
+/** Only what is printed on the ID card is sent to the browser. */
+export const cardPerson = (t: any, classes: string | null = t.classes): CardPerson => ({
+  id: t.id, name: t.name, designation: t.designation, father_name: t.father_name, qualification: t.qualification,
+  joining_date: t.joining_date, classes, photo: photoUrl("teacher", t.id, t.photo),
+});
