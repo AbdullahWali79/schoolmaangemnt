@@ -3,19 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { familyNo, rs } from "@/lib/format";
 import { imagesToPdf, type PdfImage } from "@/lib/pdf";
-import { canvasBlob, drawSlip, PER_PAGE, PIXELS, SLIP, slipFonts, slipPlace, type FamilySlip } from "@/lib/slip-image";
+import { canvasBlob, drawSlip, PER_PAGE, PIXELS, save, SLIP, slipFonts, slipPlace, type FamilySlip } from "@/lib/slip-image";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 type Picture = { url: string; blob: Blob };
-
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 /** Lets the browser paint and take clicks between pictures. */
 const breathe = () => new Promise((done) => setTimeout(done));

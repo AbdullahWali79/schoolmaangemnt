@@ -19,16 +19,9 @@ export async function slipFonts() {
   return fonts;
 }
 
-/** The one drawing used for the preview, the print, the PDF and the WhatsApp picture. */
-export function drawSlip(canvas: HTMLCanvasElement, family: FamilySlip, date: string, fonts: string) {
-  const { width: W, height: H } = PIXELS;
-  canvas.width = W;
-  canvas.height = H;
-  const c = canvas.getContext("2d")!;
-  const left = 50, right = W - 50;
-
-  /** Shrinks long text to fit, then cuts it as a last resort. */
-  const text = (value: string, x: number, y: number, size: number, max: number, { bold = false, color = "#1d2a26", align = "left" as CanvasTextAlign } = {}) => {
+/** Writes one line. Shrinks long text to fit, then cuts it as a last resort. */
+export const textWriter = (c: CanvasRenderingContext2D, fonts: string) =>
+  (value: string, x: number, y: number, size: number, max: number, { bold = false, color = "#1d2a26", align = "left" as CanvasTextAlign } = {}) => {
     let shown = value;
     const font = (px: number) => { c.font = `${bold ? 700 : 400} ${px}px ${fonts}`; };
     font(size);
@@ -40,6 +33,16 @@ export function drawSlip(canvas: HTMLCanvasElement, family: FamilySlip, date: st
     c.textBaseline = "middle";
     c.fillText(shown, x, y);
   };
+
+/** The one drawing used for the preview, the print, the PDF and the WhatsApp picture. */
+export function drawSlip(canvas: HTMLCanvasElement, family: FamilySlip, date: string, fonts: string) {
+  const { width: W, height: H } = PIXELS;
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext("2d")!;
+  const left = 50, right = W - 50;
+
+  const text = textWriter(c, fonts);
   const rule = (y: number, thick: number, color: string) => { c.fillStyle = color; c.fillRect(left, y, right - left, thick); };
 
   c.fillStyle = "#fff";
@@ -75,6 +78,16 @@ export function drawSlip(canvas: HTMLCanvasElement, family: FamilySlip, date: st
   c.fillRect(4, H - 140, W - 8, 136);
   text("Total fees pending", left, H - 72, 46, 560, { bold: true });
   text(rs(family.due), right, H - 72, 70, 500, { bold: true, color: "#1f4a3d", align: "right" });
+}
+
+/** Downloads a file made in the browser. */
+export function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export const canvasBlob = (canvas: HTMLCanvasElement, type: "image/png" | "image/jpeg") =>

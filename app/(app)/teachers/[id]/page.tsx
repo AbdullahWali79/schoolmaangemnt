@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { ClassSection } from "@/components/class-section";
 import { Field } from "@/components/fields";
 import { PaySalaryForm } from "@/components/pay-form";
+import { StaffCardPanel } from "@/components/staff-card";
 import { can, canEdit } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
@@ -33,11 +34,14 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
   const left = t.status === "left";
   const facts = [["CNIC or B-Form", t.cnic], ["Father or husband", t.father_name], ["Qualification", t.qualification], ["Joined", showDate(t.joining_date)], ["Left on", showDate(t.left_on)], ["Address", t.address]];
   const students = (c: any) => `/admissions?class=${c.class_id}${c.section ? `&section=${encodeURIComponent(c.section)}` : ""}`;
+  const card = { id: t.id, name: t.name, designation: t.designation, father_name: t.father_name, qualification: t.qualification, joining_date: t.joining_date, photo: photoUrl("teacher", t.id, t.photo),
+    classes: [...new Set(mine.map((c) => [c.class_name, c.section].filter(Boolean).join(" ")))].join(", ") || null };
   return (
     <>
       <div className="head"><div className="person">{t.photo && <img className="face" src={photoUrl("teacher", t.id, t.photo)} alt={`Picture of ${t.name}`} />}<div><h1>{t.name}</h1><p className="muted">{[t.designation, left && "Left school"].filter(Boolean).join(" · ")} {t.phone && <a href={whatsappUrl(t.phone, "") ?? `tel:${t.phone}`} target="_blank" rel="noreferrer">{t.phone}</a>}</p></div></div>
         <div className="actions">{staff && <Link className="button secondary" href={`/teachers/${t.id}/edit`}>Edit</Link>}{can(user, "teachers") && <Link className="button secondary" href="/teachers/attendance">Attendance</Link>}</div></div>
       <dl className="figures">{pay && <><div><dt>Monthly salary</dt><dd>{rs(t.monthly_salary)}</dd></div><div><dt>{t.balance < 0 ? "Advance taken" : "Salary due"}</dt><dd>{rs(Math.abs(t.balance))}</dd></div></>}<div><dt>Classes</dt><dd>{new Set(mine.map((c) => c.class_id)).size}</dd></div></dl>
+      {!left && <section className="panel"><h2>ID card {!t.photo && staff && <Link href={`/teachers/${t.id}/edit`}>Add a picture for the card</Link>}</h2><StaffCardPanel person={card} /></section>}
       <section className="panel scroll"><h2>Classes</h2>{mine.length === 0 ? <p className="muted">No class assigned yet.</p> :
         <table className="cards"><thead><tr><th>Class</th><th>Subject</th><th>Role</th><th className="num">Students</th>{staff && <th>Change</th>}</tr></thead><tbody>
           {mine.map((c) => <tr key={c.id}><td data-label="Class">{c.class_name} {c.section}</td><td data-label="Subject">{c.subject ?? "All"}</td><td data-label="Role">{c.incharge ? "Incharge" : "Teacher"}</td><td data-label="Students" className="num">{people ? <Link href={students(c)}>{c.students}</Link> : c.students}</td>

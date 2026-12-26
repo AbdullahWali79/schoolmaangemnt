@@ -6,6 +6,7 @@ export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ?
 export const admissionNo = (id: number) => `NSS-${String(id).padStart(4, "0")}`;
 export const familyNo = (id: number) => `F-${String(id).padStart(4, "0")}`;
 export const receiptNo = (id: number) => `R-${String(id).padStart(5, "0")}`;
+export const staffNo = (id: number) => `E-${String(id).padStart(4, "0")}`;
 export const slipNo = (id: number) => `S-${String(id).padStart(5, "0")}`;
 
 /** Today in Pakistan as YYYY-MM-DD, wherever the server runs. */
