@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { assignClass, deleteSalary, saveSalary, setTeacherStatus, unassignClass } from "@/app/staff-actions";
+import { assignClass, deleteSalary, deleteSalaryPayment, saveSalary, setTeacherStatus, unassignClass } from "@/app/staff-actions";
 import { ActionForm } from "@/components/action-form";
 import { ClassSection } from "@/components/class-section";
 import { Field } from "@/components/fields";
@@ -57,8 +57,9 @@ export default async function Teacher({ params }: { params: Promise<{ id: string
               <ActionForm quiet submit="Delete this month" confirm={`Delete the ${monthName(s.month)} salary? Money already paid stays as an advance.`} action={deleteSalary.bind(null, s.id)} /></details></td>}</tr>)}
         </tbody></table>}</section>
       <section className="panel scroll"><h2>Payments</h2>{payments.length === 0 ? <p className="muted">No payments yet.</p> :
-        <table className="cards"><thead><tr><th>Slip</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th></tr></thead><tbody>
-          {payments.map((p) => <tr key={p.id}><td data-label="Slip"><Link href={`/teachers/payments/${p.id}`}>{slipNo(p.id)}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Paid by">{p.method}</td><td data-label="Note">{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td data-label="Amount" className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td></tr>)}
+        <table className="cards"><thead><tr><th>Slip</th><th>Date</th><th>Paid by</th><th>Note</th><th className="num">Amount</th>{changePay && <th>Change</th>}</tr></thead><tbody>
+          {payments.map((p) => <tr key={p.id}><td data-label="Slip"><Link href={`/teachers/payments/${p.id}`}>{slipNo(p.id)}</Link></td><td data-label="Date">{showDate(p.paid_on)}</td><td data-label="Paid by">{p.method}</td><td data-label="Note">{p.cancelled_at ? `Cancelled: ${p.cancel_reason}` : p.note}</td><td data-label="Amount" className="num">{p.cancelled_at ? <s>{rs(p.amount)}</s> : rs(p.amount)}</td>
+            {changePay && <td data-label="Change" className="act"><ActionForm className="inline" quiet submit="Delete" confirm={`Delete ${slipNo(p.id)} (${rs(p.amount)}) for good? No record of it is kept.${p.cancelled_at ? "" : " The amount becomes due again."}`} action={deleteSalaryPayment.bind(null, p.id)} /></td>}</tr>)}
         </tbody></table>}</section>
       </>}
       <section className="panel scroll"><h2>Attendance</h2>{attendance.length === 0 ? <p className="muted">Not marked yet.</p> :

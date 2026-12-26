@@ -253,3 +253,11 @@ export async function cancelSalaryPayment(id: number, form: FormData): Promise<R
   refresh();
   return { ok: "Payment cancelled." };
 }
+
+/** Removes the payment and its slip for good, cancelled or not. */
+export async function deleteSalaryPayment(id: number): Promise<Result> {
+  await requireEdit("salaries");
+  await rows("DELETE FROM salary_payments WHERE id = $1", [s.id.parse(id)]);
+  refresh();
+  return {};
+}
